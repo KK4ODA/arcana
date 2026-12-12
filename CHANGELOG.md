@@ -3,7 +3,12 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
-## Unreleased
+## 0.15.0 — 2026-12-12
+
+Amateur radio material from the Internet Archive: DLARC packs, search of
+archive.org, an audio player, a picture gallery and a browser extension
+(ADR-0031). Built with Go 1.26.12 and golang.org/x/net 0.64.0, which fix
+GO-2026-7051 and GO-2026-7052.
 
 - **Internet Archive and DLARC** (ADR-0031). A new catalog source, on by
   default, offers reviewed packs from DLARC, the Digital Library of Amateur
