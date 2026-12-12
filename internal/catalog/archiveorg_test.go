@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -15,10 +16,14 @@ import (
 type iaFetcher struct {
 	search   map[string]string // query -> docs JSON array
 	metadata map[string]string // identifier -> metadata JSON
-	calls    []string
+
+	mu    sync.Mutex // Resolve fetches metadata concurrently
+	calls []string
 }
 
 func (f *iaFetcher) Get(_ context.Context, raw string, max int64) ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls = append(f.calls, raw)
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -183,11 +188,6 @@ func TestArchiveOrgResolvePicksOneReadableFilePerItem(t *testing.T) {
 	}
 	if got.SizeEstimated || got.DownloadSize != 2080137+4000+20 || got.Stats["items"] != 3 {
 		t.Errorf("size %d estimated %v items %d", got.DownloadSize, got.SizeEstimated, got.Stats["items"])
-	}
-	if got.Unverifiable() {
-		// SHA-1 is published; Unverifiable only counts SHA-256/512, so the
-		// download list flags it while the install records "weak hash".
-		t.Log("pack files carry SHA-1 only")
 	}
 }
 
