@@ -85,6 +85,7 @@ type Fetcher interface {
 | `arcana` (bundled) | `internal/catalog/bundled/catalog.json`, compiled in | Curated, license-verified entries with SHA-256: the sample library, 47 CFR Parts 95 and 97, U.S. Army manuals, the assistant and translation engines, Kolibri, and 13 public-domain feature films (ADR-0027) |
 | `kiwix` | `library.kiwix.org/catalog/v2/entries` (OPDS v2, paginated) | 3,682 entries on 2026-11-22, all accepted by validation. Maps Kiwix categories and names to Arcana's 16 categories, assigns reviewed licenses per family, adds warnings. Resolves `.meta4` at download for exact size, SHA-256 and geo-ranked mirrors |
 | `gutenberg` (opt-in) | `pg_catalog.csv.gz` from the official mirror (gutenberg.pglaf.org) | 6,572 practical titles (health, farming, cooking, engineering, crafts, sciences, scouting) mapped to categories; EPUB downloads from the mirror; no checksums published, so installs are marked unverified; historical medical books carry an "obsolete or dangerous" warning |
+| `ia` | `archive.org` advanced search and item metadata | Reviewed packs from DLARC (NEETS, NTIA/ITS reports, Army TM 11 manuals, CQ 1945–1963) in `bundled/archiveorg.json`. One search per pack on refresh with an estimated size; each item's PDF, size and SHA-1 resolved at download. Lending, restricted and dark items are never offered (ADR-0031) |
 | feeds (user-added) | Any URL serving an Arcana feed | Namespace = the ID the user gives the feed; may use metalinks |
 
 ### Planned providers

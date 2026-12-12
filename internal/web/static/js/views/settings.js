@@ -20,6 +20,7 @@ export async function settingsView(main) {
   const lan = h('input', { type: 'checkbox', checked: st.server.shareOnLan, disabled: ro });
   const kiwix = h('input', { type: 'checkbox', checked: st.catalog.kiwixEnabled, disabled: ro });
   const gutenberg = h('input', { type: 'checkbox', checked: st.catalog.gutenbergEnabled, disabled: ro });
+  const archiveOrg = h('input', { type: 'checkbox', checked: st.catalog.internetArchiveEnabled, disabled: ro });
   const autoRefresh = h('select', { disabled: ro }, [[0, 'Off (refresh only when I ask)'], [24, 'Daily, while Arcana is running'], [168, 'Weekly'], [720, 'Monthly']]
     .map(([v, t]) => h('option', { value: v, selected: v === (st.catalog.autoRefreshHours || 0) }, t)));
   const updateURL = h('input', { type: 'url', value: st.updates?.url || '', style: 'width:min(460px,100%)', disabled: ro });
@@ -73,6 +74,8 @@ export async function settingsView(main) {
       'More than 3,000 offline archives: Wikipedia and other Wikimedia projects, Stack Exchange, iFixit, Project Gutenberg and more.'),
     field('Project Gutenberg', h('label', { class: 'inline' }, gutenberg, 'Include practical public-domain books (about 6,500)'),
       'Health, farming, cooking, engineering, crafts and science books from Project Gutenberg\u2019s mirror. Gutenberg publishes no checksums, so these downloads are marked unverified. Historical medical books are marked as outdated.'),
+    field('Internet Archive', h('label', { class: 'inline' }, archiveOrg, 'Include reviewed packs from the Internet Archive'),
+      'Public-domain amateur radio and electronics material from DLARC, the Digital Library of Amateur Radio & Communications: the Navy\u2019s NEETS course, Army TM 11 manuals, NTIA propagation reports and CQ magazine from 1945 to 1963. Checked against the SHA-1 the archive publishes.'),
     field('Additional catalogs', h('div', null, feedList,
       h('div', { class: 'row' }, fid, fname, furl, fkey, h('button', { disabled: ro, onclick: () => {
         if (!fid.value || !furl.value) { toast('Enter an id and a URL.'); return; }
@@ -253,6 +256,7 @@ export async function settingsView(main) {
       shareOnLan: lan.checked,
       kiwixEnabled: kiwix.checked,
       gutenbergEnabled: gutenberg.checked,
+      internetArchiveEnabled: archiveOrg.checked,
       autoRefreshHours: parseInt(autoRefresh.value, 10),
       updateUrl: updateURL.value.trim(),
       feeds,

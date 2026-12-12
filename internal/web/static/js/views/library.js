@@ -257,7 +257,7 @@ export async function libraryView(main, params, ctx) {
           h('td', { class: 'title-cell' },
             r.openPath ? h('a', { href: openHref(r) }, h('b', null, r.title)) : h('b', null, r.title), ' ',
             warningBadges(r.warnings), r.unverified ? h('span', { class: 'badge warn', title: 'The source published no checksum.' }, 'Unverified') : null,
-            h('span', { class: 'sub' }, r.description)),
+            h('span', { class: 'sub' }, r.description), parts(r)),
           h('td', { class: 'hide-sm small' }, CATEGORY_TITLES[r.category] || r.category),
           h('td', { class: 'hide-sm small' }, (r.languages || []).map(langName).join(', ')),
           h('td', { class: 'num hide-sm' }, r.version, h('div', { class: 'faint small' }, `published ${fmtDate(r.published)}`)),
@@ -389,6 +389,16 @@ export function noteEditor(note, onSaved, ref) {
 
 // Maps and road networks open in the map view, films in the player;
 // everything else in the reader.
+// parts lists the documents of a multi-file resource (an Internet Archive
+// pack) so each one can be opened.
+function parts(r) {
+  if (!r.parts || r.parts.length < 2) return null;
+  return h('details', { class: 'parts' },
+    h('summary', { class: 'small' }, `${r.parts.length} documents`),
+    h('ol', { class: 'small' }, r.parts.map((p) => h('li', null,
+      h('a', { href: `#/doc?key=${encodeURIComponent(`res:${r.resourceId}/${p.name}`)}&resource=${encodeURIComponent(r.resourceId)}` }, p.title)))));
+}
+
 function openHref(r) {
   if (r.format === 'pmtiles') return `#/maps?set=${encodeURIComponent(r.resourceId)}`;
   if (r.format === 'arcroute') return '#/maps';

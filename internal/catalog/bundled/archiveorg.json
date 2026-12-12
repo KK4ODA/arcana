@@ -1,0 +1,107 @@
+{
+  "format": "arcana-archiveorg-rules",
+  "formatVersion": 1,
+  "reviewed": "2026-12-12",
+  "blockedCollections": [
+    "inlibrary",
+    "printdisabled",
+    "lendinglibrary",
+    "internetarchivebooks",
+    "dlarc-library",
+    "pub_qst"
+  ],
+  "packs": [
+    {
+      "id": "dlarc-neets",
+      "title": "NEETS: Navy Electricity and Electronics Training Series",
+      "description": "The U.S. Navy's self-study course in electricity and electronics: matter and direct current, alternating current, circuit protection, generators and motors, solid-state devices, power supplies, amplifiers, wave generation, test equipment, radio-frequency communications, waveguides, radar and number systems. From DLARC, the Digital Library of Amateur Radio & Communications.",
+      "category": "radio-communications",
+      "subcategory": "training",
+      "tags": ["electronics", "training", "military", "dlarc"],
+      "publisher": "Naval Education and Training Professional Development and Technology Center (United States Navy)",
+      "sourceUrl": "https://archive.org/search?query=identifier%3ANEETSModule%2A",
+      "languages": ["en"],
+      "query": "collection:dlarc AND identifier:NEETSModule*",
+      "maxItems": 40,
+      "license": {
+        "id": "LicenseRef-PD-USGov",
+        "name": "US federal government work (public domain in the US)",
+        "redistribution": "permitted",
+        "verified": true,
+        "notes": "Training manuals written by the US Navy are works of the US federal government and not subject to US copyright (17 U.S.C. 105). The Internet Archive items carry the Public Domain Mark. Reviewed 2026-12-12."
+      },
+      "warnings": [
+        {"kind": "outdated", "text": "Written in the 1980s and 1990s. The electronics theory still holds; equipment, parts and practices described may be obsolete."}
+      ]
+    },
+    {
+      "id": "dlarc-ntia-its",
+      "title": "NTIA/ITS radio propagation and spectrum reports",
+      "description": "Technical reports, handbooks and memoranda from the Institute for Telecommunication Sciences of the U.S. National Telecommunications and Information Administration and its predecessors: radio propagation, ionospheric prediction, antennas, noise and spectrum measurement. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "propagation",
+      "tags": ["propagation", "antennas", "spectrum", "government", "dlarc"],
+      "publisher": "Institute for Telecommunication Sciences, NTIA (United States Department of Commerce)",
+      "sourceUrl": "https://archive.org/search?query=collection%3Adlarc+identifier%3Antia-its-%2A",
+      "languages": ["en"],
+      "query": "collection:dlarc AND identifier:ntia-its-*",
+      "maxItems": 400,
+      "license": {
+        "id": "LicenseRef-PD-USGov",
+        "name": "US federal government work (public domain in the US)",
+        "redistribution": "permitted",
+        "verified": true,
+        "notes": "Reports written by employees of NTIA/ITS and its predecessors are works of the US federal government and not subject to US copyright (17 U.S.C. 105). The Internet Archive items carry the Public Domain Mark. Reviewed 2026-12-12."
+      },
+      "warnings": [
+        {"kind": "outdated", "text": "Research reports from several decades; later work may supersede their methods and figures."}
+      ]
+    },
+    {
+      "id": "dlarc-army-tm11",
+      "title": "U.S. Army TM 11 signal equipment manuals",
+      "description": "U.S. Army technical manuals in the TM 11 series: radio sets, antennas, power units, test equipment and communications procedures, many with circuit descriptions and schematics. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "manuals",
+      "tags": ["military", "manual", "equipment", "dlarc"],
+      "publisher": "Headquarters, Department of the Army (United States)",
+      "sourceUrl": "https://archive.org/search?query=collection%3Adlarc+identifier%3ATM11%2A",
+      "languages": ["en"],
+      "query": "collection:dlarc AND (identifier:TM11* OR identifier:Tm11* OR identifier:tm11*)",
+      "maxItems": 1000,
+      "license": {
+        "id": "LicenseRef-PD-USGov",
+        "name": "US federal government work (public domain in the US)",
+        "redistribution": "permitted",
+        "verified": true,
+        "notes": "Army technical manuals are works of the US federal government and not subject to US copyright (17 U.S.C. 105). Reviewed 2026-12-12."
+      },
+      "warnings": [
+        {"kind": "outdated", "text": "Manuals for military equipment from the 1940s onward. Safety practices, especially around high voltage, may be out of date."}
+      ]
+    },
+    {
+      "id": "dlarc-cq-1945-1963",
+      "title": "CQ Amateur Radio magazine, 1945–1963",
+      "description": "Every issue of CQ magazine from its first in 1945 to 1963 that the Internet Archive holds: construction projects, antennas, DX, operating news and the amateur radio world of the time. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": ["magazine", "history", "construction", "dlarc"],
+      "publisher": "Cowan Publishing (CQ magazine)",
+      "sourceUrl": "https://archive.org/details/cq-amateur-radio",
+      "languages": ["en"],
+      "query": "collection:cq-amateur-radio AND date:[1945-01-01 TO 1963-12-31]",
+      "maxItems": 400,
+      "license": {
+        "id": "LicenseRef-PD-US-not-renewed",
+        "name": "Public domain in the US (copyright not renewed)",
+        "redistribution": "permitted",
+        "verified": true,
+        "notes": "The Internet Archive's CQ collection states: \"Issues published before 1964 have lost their copyright and are in the public domain.\" The items carry the Public Domain Mark. Status in other countries may differ. Reviewed 2026-12-12."
+      },
+      "warnings": [
+        {"kind": "outdated", "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."}
+      ]
+    }
+  ]
+}

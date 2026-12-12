@@ -100,6 +100,9 @@ type App struct {
 	kiwixMu      sync.Mutex
 	StartupNotes []string
 	cancel       context.CancelFunc
+
+	// archiveOrg is shared so its reviewed rules are parsed once.
+	archiveOrg *catalog.ArchiveOrgProvider
 }
 
 // Open opens the library at root and prepares its services.
@@ -112,7 +115,7 @@ func Open(root string, opts Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Lib: lib, Log: log, opts: opts}
+	a := &App{Lib: lib, Log: log, opts: opts, archiveOrg: &catalog.ArchiveOrgProvider{}}
 
 	if lib.ReadOnly {
 		a.Store, err = store.OpenMemory()
@@ -330,6 +333,9 @@ func (a *App) Providers() []catalog.Provider {
 	if s.Catalog.GutenbergEnabled {
 		ps = append(ps, &catalog.GutenbergProvider{Mirror: s.Catalog.GutenbergMirror})
 	}
+	if s.Catalog.InternetArchiveEnabled {
+		ps = append(ps, a.archiveOrg)
+	}
 	if mp := a.MapProvider(); mp != nil {
 		ps = append(ps, mp)
 	}
@@ -357,6 +363,9 @@ func (a *App) resolvers() map[string]catalog.Resolver {
 			out[p.ID()] = r
 		}
 	}
+	// Internet Archive downloads already queued must still resolve after
+	// the catalog is turned off: their placeholder file is not a download.
+	out[a.archiveOrg.ID()] = a.archiveOrg
 	return out
 }
 

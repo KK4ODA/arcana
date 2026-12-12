@@ -88,7 +88,10 @@ type Resource struct {
 type File struct {
 	// Name is the file name on disk. Validated as a single safe component.
 	Name string `json:"name"`
-	Size int64  `json:"size"`
+	// Title describes one part of a multi-file resource ("CQ, Vol. 1-9,
+	// 1945-09"), shown in its list of contents.
+	Title string `json:"title,omitempty"`
+	Size  int64  `json:"size"`
 	// Hashes maps algorithm ("sha256", "sha512", "sha1", "md5") to a lower
 	// case hex digest.
 	Hashes map[string]string `json:"hashes,omitempty"`
@@ -130,6 +133,10 @@ type License struct {
 	// Verified means a person checked the license against the source.
 	Verified bool   `json:"verified"`
 	Notes    string `json:"notes,omitempty"`
+	// NoDerivatives is set for licenses that forbid adaptations (Creative
+	// Commons ND). Arcana then serves the files unchanged and offers no
+	// translation or excerpts of them.
+	NoDerivatives bool `json:"noDerivatives,omitempty"`
 }
 
 // Capabilities describe what Arcana can do with the resource offline.
@@ -255,6 +262,7 @@ func (r *Resource) Validate() error {
 		if err := fsutil.ValidateFileName(f.Name); err != nil {
 			return fmt.Errorf("%s: file %q: %w", r.ID, f.Name, err)
 		}
+		f.Title = cleanText(f.Title, 200)
 		lower := strings.ToLower(f.Name)
 		if seen[lower] {
 			return fmt.Errorf("%s: duplicate file name %q", r.ID, f.Name)

@@ -271,6 +271,10 @@ func (s *Server) handleIntExcerpt(w http.ResponseWriter, r *http.Request, a *app
 		s.articleErr(w, err)
 		return
 	}
+	if cit.License.NoDerivatives {
+		writeError(w, http.StatusForbidden, "this resource's license does not allow derivatives, so Arcana does not make excerpts of it; fetch the whole text or share the page")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"title": art.Title, "path": art.Path, "excerpt": art.Text,
 		"truncated": art.Truncated, "footer": cit.Footer(), "citation": cit})
 }

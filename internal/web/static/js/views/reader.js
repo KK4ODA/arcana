@@ -99,7 +99,10 @@ export async function readerView(main, id, params) {
     tr.pageLoaded();
   };
   window.addEventListener('message', onMessage);
-  const tr = setupTranslation({ iframe, contentOrigin, archiveLang: (r.languages || [])[0], select: translateSel, status: translateStatus, box: translateBox });
+  // A no-derivatives license (CC ND) forbids adaptations, so its pages are
+  // shown only as published: no translation (ADR-0031).
+  const tr = setupTranslation({ iframe, contentOrigin, archiveLang: (r.languages || [])[0], select: translateSel, status: translateStatus, box: translateBox,
+    allowed: !(r.license && r.license.noDerivatives) });
 
   async function bookmark() {
     try {
@@ -225,10 +228,10 @@ function translateBatch(info, from, to, texts) {
   });
 }
 
-function setupTranslation({ iframe, contentOrigin, archiveLang, select, status, box }) {
+function setupTranslation({ iframe, contentOrigin, archiveLang, select, status, box, allowed = true }) {
   let info = null;
   let run = 0;
-  let stopped = false;
+  let stopped = !allowed;
   const names = {};
   const dirs = new Set();
   const base = (l) => String(l || '').toLowerCase().split(/[-_]/)[0];

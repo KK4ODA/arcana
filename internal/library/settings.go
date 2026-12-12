@@ -216,6 +216,9 @@ type CatalogSettings struct {
 	// GutenbergEnabled imports Project Gutenberg's practical bookshelves.
 	GutenbergEnabled bool   `json:"gutenbergEnabled"`
 	GutenbergMirror  string `json:"gutenbergMirror"`
+	// InternetArchiveEnabled offers reviewed packs from the Internet
+	// Archive, such as DLARC's amateur radio material (ADR-0031).
+	InternetArchiveEnabled bool `json:"internetArchiveEnabled"`
 	// OpenFDAEnabled offers the FDA drug label reference (built from
 	// openFDA's downloads).
 	OpenFDAEnabled bool `json:"openfdaEnabled"`
@@ -255,11 +258,12 @@ func DefaultSettings() Settings {
 		MaxConcurrentDownloads: 2,
 		Server:                 ServerSettings{Port: 8470, MDNS: true, Name: "arcana"},
 		Catalog: CatalogSettings{
-			KiwixEnabled:        true,
-			KiwixURL:            "https://library.kiwix.org",
-			GutenbergMirror:     "https://gutenberg.pglaf.org",
-			OpenFDAEnabled:      true,
-			TranslationsEnabled: true,
+			KiwixEnabled:           true,
+			KiwixURL:               "https://library.kiwix.org",
+			GutenbergMirror:        "https://gutenberg.pglaf.org",
+			OpenFDAEnabled:         true,
+			InternetArchiveEnabled: true,
+			TranslationsEnabled:    true,
 		},
 		Updates:        UpdateSettings{URL: "https://github.com/KK4ODA/arcana/releases/latest/download", AutoCheck: true},
 		Maps:           MapSettings{Enabled: true},

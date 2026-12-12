@@ -461,6 +461,9 @@ type installedView struct {
 	// cannot be opened (e.g. ZIM reader unavailable).
 	OpenPath string `json:"openPath"`
 	Search   bool   `json:"search"`
+	// Parts lists the documents of a multi-file resource (an Internet
+	// Archive pack), in the publisher's order.
+	Parts []installedPart `json:"parts,omitempty"`
 
 	// OpenError says why an installed archive cannot be opened.
 	OpenError string `json:"openError,omitempty"`
@@ -497,6 +500,9 @@ func (s *Server) installedViews(r *http.Request, a *app.App) ([]installedView, e
 			// the Apps page.
 		} else if res.Format != "zim" && len(in.Files) > 0 {
 			v.OpenPath = "/files/" + in.ResourceID + "/" + path.Base(in.Files[0].Path)
+			if len(in.Files) > 1 && (res.Format == "pdf" || res.Format == "epub") {
+				v.Parts = installedParts(in)
+			}
 		} else if res.Format == "zim" {
 			v.OpenError = "The archive reader is not available on this computer."
 			if a.Kiwix != nil {
@@ -508,6 +514,31 @@ func (s *Server) installedViews(r *http.Request, a *app.App) ([]installedView, e
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// installedPart is one document of a multi-file resource.
+type installedPart struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+}
+
+// installedParts lists a resource's files with the titles its catalog entry
+// gave them, falling back to the file name.
+func installedParts(in store.Installed) []installedPart {
+	titles := map[string]string{}
+	for _, f := range in.Resource.Files {
+		titles[f.Name] = f.Title
+	}
+	out := make([]installedPart, 0, len(in.Files))
+	for _, f := range in.Files {
+		name := path.Base(f.Path)
+		t := titles[name]
+		if t == "" {
+			t = name
+		}
+		out = append(out, installedPart{Name: name, Title: t})
+	}
+	return out
 }
 
 func (s *Server) handleLibrary(w http.ResponseWriter, r *http.Request, a *app.App) {
@@ -958,6 +989,7 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request, a *ap
 		ShareOnLAN                   *bool                          `json:"shareOnLan"`
 		KiwixEnabled                 *bool                          `json:"kiwixEnabled"`
 		GutenbergEnabled             *bool                          `json:"gutenbergEnabled"`
+		InternetArchiveEnabled       *bool                          `json:"internetArchiveEnabled"`
 		OpenFDAEnabled               *bool                          `json:"openfdaEnabled"`
 		AutoRefreshHours             *int                           `json:"autoRefreshHours"`
 		UpdateURL                    *string                        `json:"updateUrl"`
@@ -1009,6 +1041,9 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request, a *ap
 		if req.GutenbergEnabled != nil {
 			st.Catalog.GutenbergEnabled = *req.GutenbergEnabled
 		}
+		if req.InternetArchiveEnabled != nil {
+			st.Catalog.InternetArchiveEnabled = *req.InternetArchiveEnabled
+		}
 		if req.OpenFDAEnabled != nil {
 			st.Catalog.OpenFDAEnabled = *req.OpenFDAEnabled
 		}
@@ -1029,7 +1064,7 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request, a *ap
 			st.Updates.AutoCheck = *req.AutoUpdateCheck
 		}
 		if req.Feeds != nil {
-			seen := map[string]bool{"arcana": true, "ollama": true, "kiwix": true, "gutenberg": true, "maps": true, "local": true, "roads": true, "openfda": true}
+			seen := map[string]bool{"arcana": true, "ollama": true, "kiwix": true, "gutenberg": true, "ia": true, "maps": true, "local": true, "roads": true, "openfda": true}
 			for _, f := range *req.Feeds {
 				probe := catalog.Resource{ID: f.ID + ".x", Provider: f.ID, Title: "x", Version: "1", Format: "pdf",
 					Files: []catalog.File{{Name: "x.pdf", Mirrors: []catalog.Mirror{{URL: f.URL}}}}}

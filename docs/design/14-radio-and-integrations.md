@@ -8,6 +8,9 @@
 - **ham.stackexchange.com** (CC BY-SA, 77 MB) and
   **electronics.stackexchange.com** (4.3 GB), mapped to the radio and
   energy/electrical categories.
+- **DLARC packs from the Internet Archive** (ADR-0031): the Navy's NEETS
+  electronics course, NTIA/ITS propagation and spectrum reports, Army TM 11
+  signal manuals and CQ magazine 1945–1963, all public domain in the US.
 - The **Amateur Radio Operator** preset combines these with general
   reference and small-computer Q&A (Raspberry Pi, Arduino) for digital
   modes.
