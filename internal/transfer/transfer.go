@@ -128,6 +128,12 @@ func Export(ctx context.Context, lib *library.Library, cm *content.Manager, st *
 		if err != nil {
 			return res, fmt.Errorf("%s is not installed", id)
 		}
+		// Material whose source states no license was added for the
+		// owner's personal use (ADR-0031); it is not copied to drives
+		// meant for others.
+		if in.Resource.License.ID == catalog.RightsUnknownID {
+			return res, fmt.Errorf("%s is for personal use only (its source states no license), so it cannot be exported; leave it out", in.Resource.Title)
+		}
 		e := entryFor(in)
 		m.Resources = append(m.Resources, e)
 		total += e.Size()

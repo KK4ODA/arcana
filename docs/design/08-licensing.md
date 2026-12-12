@@ -133,6 +133,12 @@ in the export manifest.
 | WHO publications | CC BY-NC-SA 3.0 IGO (since 2016); older titles not relicensed | Non-commercial | Not yet |
 | Hesperian "Where There Is No Doctor" | Permission required for **any digital format** | Restricted | **Excluded** |
 | MSF clinical guidelines | No open license found | Restricted | **Excluded** |
+| DLARC (Internet Archive): US government works (NEETS, Army TM 11, NTIA/ITS) | US federal works; Public Domain Mark on the items | Permitted | Yes (reviewed packs, 2026-12-12, ADR-0031) |
+| DLARC: CQ magazine 1945–1963 | Public domain in the US (copyright not renewed, per the collection's statement) | Permitted (US) | Yes (reviewed pack) |
+| DLARC: Creative Commons items (podcasts, newsletters) | Mostly CC BY-NC-ND | Non-commercial, no derivatives (served unchanged, no translation or excerpts) | Yes (license taken from each item; podcast packs, search; ADR-0031) |
+| DLARC: items with no license (73 Magazine, most newsletters) | None stated | Unknown: personal use only | Yes, labelled "Personal use": series packs, and search only when asked; never in collections, drive exports refuse them |
+| Any archive.org item a user adds (search, link, browser extension) | The item's own `licenseurl`, recorded as declared by the uploader and not verified | As declared; none stated = personal use | Yes, on the user's request; lending and restricted items refused |
+| DLARC lending library, QST | Loan-only or copyrighted | Restricted | **Excluded** |
 | ARRL band plan | All rights reserved | Restricted | **Excluded** (write band-plan summaries from 47 CFR 97 instead) |
 | IARU band plans | No reuse terms found | Unknown | Not yet |
 | OpenStax | 80 titles CC BY-NC-SA 4.0; 38 CC BY 4.0 (mostly retired editions) | Mixed | Not yet (per-title review) |

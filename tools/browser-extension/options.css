@@ -1,0 +1,6 @@
+body { font: 15px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+label { display: block; margin-bottom: .5rem; }
+input { width: 100%; font: inherit; padding: 4px 6px; box-sizing: border-box; }
+.code { font: 600 1.6rem ui-monospace, monospace; letter-spacing: .1em; }
+.small { font-size: 13px; color: #666; }
+.err { color: #b00; }

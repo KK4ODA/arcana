@@ -89,7 +89,9 @@ export function licenseBadge(lic) {
   if (!lic) return null;
   const r = lic.redistribution;
   const cls = r === 'permitted' ? 'ok' : r === 'noncommercial' ? 'info' : r === 'restricted' ? 'err' : 'warn';
-  const label = r === 'permitted' ? lic.id : r === 'noncommercial' ? 'Non-commercial' : r === 'restricted' ? 'Restricted' : 'License unverified';
+  let label = r === 'permitted' ? lic.id : r === 'noncommercial' ? 'Non-commercial' : r === 'restricted' ? 'Restricted' : 'License unverified';
+  if (lic.id === 'LicenseRef-rights-unknown') label = 'Personal use';
+  if (lic.noDerivatives) label += ', no derivatives';
   return h('span', { class: `badge ${cls}`, title: [lic.name || lic.id, lic.notes].filter(Boolean).join('. ') }, label);
 }
 

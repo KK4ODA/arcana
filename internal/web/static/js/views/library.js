@@ -257,7 +257,7 @@ export async function libraryView(main, params, ctx) {
           h('td', { class: 'title-cell' },
             r.openPath ? h('a', { href: openHref(r) }, h('b', null, r.title)) : h('b', null, r.title), ' ',
             warningBadges(r.warnings), r.unverified ? h('span', { class: 'badge warn', title: 'The source published no checksum.' }, 'Unverified') : null,
-            h('span', { class: 'sub' }, r.description)),
+            h('span', { class: 'sub' }, r.description), parts(r)),
           h('td', { class: 'hide-sm small' }, CATEGORY_TITLES[r.category] || r.category),
           h('td', { class: 'hide-sm small' }, (r.languages || []).map(langName).join(', ')),
           h('td', { class: 'num hide-sm' }, r.version, h('div', { class: 'faint small' }, `published ${fmtDate(r.published)}`)),
@@ -266,7 +266,7 @@ export async function libraryView(main, params, ctx) {
           h('td', { class: 'right' }, h('div', { class: 'row actions' },
             r.format === 'gguf' || r.format === 'llamafile' ? h('a', { class: 'button', href: '#/ask', title: 'Used by the assistant to answer questions' }, 'Ask') :
             r.format === 'druglabels' ? h('a', { class: 'button', href: '#/medicines' }, 'Open') :
-            r.openPath ? h('a', { class: 'button', href: openHref(r) }, r.format === 'video' ? 'Watch' : 'Open') :
+            r.openPath ? h('a', { class: 'button', href: openHref(r) }, r.format === 'video' ? 'Watch' : r.format === 'audio' ? 'Listen' : r.format === 'image' ? 'View' : 'Open') :
               h('a', { class: 'small', href: `#/read/${encodeURIComponent(r.resourceId)}`, title: r.openError || 'The archive reader is not available.' }, 'Cannot open — why?'),
             canChange ? h('button', { class: 'danger', onclick: () => remove(r) }, 'Remove') : null)),
         ))))));
@@ -389,10 +389,36 @@ export function noteEditor(note, onSaved, ref) {
 
 // Maps and road networks open in the map view, films in the player;
 // everything else in the reader.
+// parts lists the documents of a multi-file resource (an Internet Archive
+// pack) so each one can be opened.
+// Recordings open in the player and pictures in the gallery, at that file;
+// long series are grouped by year.
+function parts(r) {
+  if (!r.parts || r.parts.length < 2) return null;
+  const media = r.format === 'audio' || r.format === 'image';
+  const noun = r.format === 'audio' ? 'recordings' : r.format === 'image' ? 'pictures' : 'documents';
+  const href = (p) => media
+    ? `#/${r.format === 'audio' ? 'listen' : 'gallery'}/${encodeURIComponent(r.resourceId)}?part=${encodeURIComponent(p.name)}`
+    : `#/doc?key=${encodeURIComponent(`res:${r.resourceId}/${p.name}`)}&resource=${encodeURIComponent(r.resourceId)}`;
+  const item = (p) => h('li', null, h('a', { href: href(p) }, p.title), p.date ? h('span', { class: 'muted' }, ` · ${p.date}`) : null);
+  const years = new Map();
+  for (const p of r.parts) {
+    const y = (p.date || '').slice(0, 4) || 'Undated';
+    if (!years.has(y)) years.set(y, []);
+    years.get(y).push(p);
+  }
+  const body = years.size > 1 && r.parts.length > 12
+    ? [...years].map(([y, ps]) => h('details', null, h('summary', null, `${y} (${ps.length})`), h('ol', null, ps.map(item))))
+    : [h('ol', null, r.parts.map(item))];
+  return h('details', { class: 'parts small' }, h('summary', null, `${r.parts.length} ${noun}`), ...body);
+}
+
 function openHref(r) {
   if (r.format === 'pmtiles') return `#/maps?set=${encodeURIComponent(r.resourceId)}`;
   if (r.format === 'arcroute') return '#/maps';
   if (r.format === 'video') return `#/watch/${encodeURIComponent(r.resourceId)}`;
+  if (r.format === 'audio') return `#/listen/${encodeURIComponent(r.resourceId)}`;
+  if (r.format === 'image') return `#/gallery/${encodeURIComponent(r.resourceId)}`;
   return `#/read/${encodeURIComponent(r.resourceId)}`;
 }
 

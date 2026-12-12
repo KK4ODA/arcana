@@ -18,11 +18,11 @@ review"); the list here matches `go.mod` at the time of writing.
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748 | BSD-3-Clause |
 | github.com/dustin/go-humanize | v1.1.0 | MIT |
-| golang.org/x/net (html tokenizer) | v0.63.0 | BSD-3-Clause |
+| golang.org/x/net (html tokenizer) | v0.64.0 | BSD-3-Clause |
 | github.com/ledongthuc/pdf (PDF text extraction; derived from rsc.io/pdf) | v0.0.0-20261020125853 | BSD-3-Clause |
 | github.com/adrianmo/go-nmea (NMEA 0183 parser) | v1.11.0 | MIT |
 | go.bug.st/serial (serial ports) | v1.8.0 | BSD-3-Clause |
-| golang.org/x/crypto (Argon2id; bcrypt, for File Browser's first password) | v0.59.0 | BSD-3-Clause |
+| golang.org/x/crypto (Argon2id; bcrypt, for File Browser's first password) | v0.60.0 | BSD-3-Clause |
 | github.com/ulikunitz/xz (xz decoder, for Jellyfin's archives) | v0.5.15 | BSD-3-Clause |
 | rsc.io/qr (QR codes) | v0.2.0 | BSD-3-Clause |
 | github.com/klauspost/compress (zstd decoder, for translation models) | v1.20.3 | BSD-3-Clause (zstd package) |

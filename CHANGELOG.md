@@ -3,6 +3,42 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
+## Unreleased
+
+- **Internet Archive and DLARC** (ADR-0031). A new catalog source, on by
+  default, offers reviewed packs from DLARC, the Digital Library of Amateur
+  Radio & Communications: the Navy's NEETS electricity and electronics
+  course, NTIA/ITS radio propagation and spectrum reports, U.S. Army TM 11
+  signal manuals and CQ magazine from 1945 to 1963, all public domain in
+  the US. NEETS, the NTIA reports and CQ join the Amateur Radio Operator
+  collection. Each pack downloads the readable PDF of every item (not the
+  page images that make up most of an archive item) and checks it against
+  the SHA-1 the archive publishes. Lending and restricted items are never
+  offered.
+- **More of DLARC**: 73 Magazine, CQ from 1964, Popular Electronics,
+  Radio-Electronics and Radio News, one entry per decade; the Ham Radio &
+  More, This Week in Amateur Radio, QSO Today and Foundations of Amateur
+  Radio podcasts; and two QSL card collections. Each carries the license
+  its items declare, or "Personal use" when they state none.
+- **Discover → Internet Archive** searches archive.org (DLARC by default)
+  and adds an item from its search result or a pasted link. Lending and
+  restricted items are never offered; items with no license appear only
+  when you ask for them, labelled for personal use, and drive exports
+  refuse them.
+- **Audio player and picture gallery** for recordings and images from the
+  Internet Archive: a playlist that remembers where you stopped, playback
+  speed, and a thumbnail gallery with keyboard navigation.
+- **Add to Arcana browser extension** (`tools/browser-extension/`, Chrome,
+  Edge and Firefox): a button on archive.org item pages suggests the item
+  to your Arcana, where you accept or dismiss it. It pairs with a new
+  `library:queue` integration scope that can do nothing else.
+- The library lists the documents of a multi-document resource, each
+  opening in the document view; long series are grouped by year.
+- Licenses can be marked **no derivatives** (Creative Commons ND): such
+  resources are shown only as published, with no page translation, and the
+  integration API makes no excerpts of them. License badges show "Personal
+  use" for material whose source states no license.
+
 ## 0.14.1 — 2026-11-26
 
 The same program as 0.14.0, built again. Windows Defender removed the

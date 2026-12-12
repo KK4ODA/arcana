@@ -145,3 +145,14 @@ func mustRead(t *testing.T, dir string) Manifest {
 	}
 	return m
 }
+
+// Material whose source states no license stays on the owner's drive.
+func TestExportRefusesRightsUnknown(t *testing.T) {
+	a := newLib(t, "A")
+	a.install(t, "test.one", "1", []byte("first resource"), "CC0-1.0")
+	a.install(t, "test.unknown", "1", []byte("a scanned newsletter"), catalog.RightsUnknownID)
+	_, err := Export(context.Background(), a.l, a.cm, a.st, []string{"test.one", "test.unknown"}, filepath.Join(t.TempDir(), "out"), false, nil)
+	if err == nil || !strings.Contains(err.Error(), "personal use") {
+		t.Fatalf("err %v", err)
+	}
+}

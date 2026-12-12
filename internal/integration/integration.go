@@ -29,7 +29,8 @@ import (
 	"github.com/KK4ODA/arcana/internal/fsutil"
 )
 
-// Scopes a client can hold. There is no scope that changes the library.
+// Scopes a client can hold. There is no scope that changes the library:
+// library:queue only suggests an item, which the operator must accept.
 const (
 	ScopeSearch   = "search:read"
 	ScopeDocs     = "documents:read"
@@ -41,6 +42,9 @@ const (
 	// ScopeAsk lets a program ask the assistant questions (it uses this
 	// computer's processor and memory).
 	ScopeAsk = "assistant:ask"
+	// ScopeQueue lets a program suggest an Internet Archive item to add;
+	// the operator accepts or dismisses it in Arcana (ADR-0031).
+	ScopeQueue = "library:queue"
 )
 
 // Scope describes one permission for the operator.
@@ -58,6 +62,7 @@ var AllScopes = []Scope{
 	{ScopeLocation, "Read the current GPS position"},
 	{ScopeLibrary, "List and copy installed resources (another Arcana syncing from this one)"},
 	{ScopeAsk, "Ask questions answered from the library, with citations (uses this computer's processor)"},
+	{ScopeQueue, "Suggest Internet Archive items to add; you accept or dismiss each one in Arcana"},
 }
 
 func validScope(s string) bool {

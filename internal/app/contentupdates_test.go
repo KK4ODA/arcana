@@ -81,6 +81,7 @@ func TestScheduledContentUpdates(t *testing.T) {
 	if _, err := a.Lib.Settings.Update(func(s *library.Settings) error {
 		s.AllowPrivateNetworkDownloads = true
 		s.Catalog.KiwixEnabled, s.Catalog.OpenFDAEnabled, s.Maps.Enabled = false, false, false
+		s.Catalog.InternetArchiveEnabled = false
 		s.Catalog.Feeds = []library.FeedSource{{ID: "test", Name: "Test", URL: srv.URL + "/feed.json", Enabled: true}}
 		s.ContentUpdates = library.ContentUpdateSettings{Enabled: true, WindowStart: 1, WindowEnd: 6, EveryDays: 7, Only: "all", BandwidthLimit: 50_000}
 		return nil

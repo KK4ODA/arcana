@@ -19,6 +19,8 @@ import { entertainmentView } from './views/entertainment.js';
 import { appsView } from './views/apps.js';
 import { watchView } from './views/watch.js';
 import { playView } from './views/play.js';
+import { listenView, galleryView } from './views/media.js';
+import { archiveView } from './views/archive.js';
 
 const views = {
   library: { title: 'Library', render: libraryView },
@@ -166,6 +168,25 @@ async function route() {
     renderTabs('entertainment');
     try {
       cleanup = await (r.name === 'play' ? playView(main, r.args[0]) : watchView(main, r.args[0]));
+    } catch (e) {
+      main.appendChild(h('div', { class: 'banner err' }, e.message));
+    }
+    return;
+  }
+  if (r.name === 'listen' || r.name === 'gallery') {
+    renderTabs('library');
+    try {
+      cleanup = await (r.name === 'listen' ? listenView(main, r.args[0], r.params) : galleryView(main, r.args[0], r.params));
+    } catch (e) {
+      main.appendChild(h('div', { class: 'banner err' }, e.message));
+    }
+    return;
+  }
+  if (r.name === 'archive') {
+    renderTabs('discover');
+    document.title = 'Internet Archive — Arcana';
+    try {
+      cleanup = await archiveView(main, r.params);
     } catch (e) {
       main.appendChild(h('div', { class: 'banner err' }, e.message));
     }

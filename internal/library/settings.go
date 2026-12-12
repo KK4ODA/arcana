@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/KK4ODA/arcana/internal/fsutil"
 )
@@ -216,6 +217,15 @@ type CatalogSettings struct {
 	// GutenbergEnabled imports Project Gutenberg's practical bookshelves.
 	GutenbergEnabled bool   `json:"gutenbergEnabled"`
 	GutenbergMirror  string `json:"gutenbergMirror"`
+	// InternetArchiveEnabled offers reviewed packs from the Internet
+	// Archive, such as DLARC's amateur radio material (ADR-0031).
+	InternetArchiveEnabled bool `json:"internetArchiveEnabled"`
+	// ArchiveItems are Internet Archive items the user added, by
+	// identifier.
+	ArchiveItems []string `json:"archiveItems,omitempty"`
+	// ArchiveSuggestions are items a paired program (the browser
+	// extension) suggested; nothing is added until the operator accepts.
+	ArchiveSuggestions []ArchiveSuggestion `json:"archiveSuggestions,omitempty"`
 	// OpenFDAEnabled offers the FDA drug label reference (built from
 	// openFDA's downloads).
 	OpenFDAEnabled bool `json:"openfdaEnabled"`
@@ -227,6 +237,15 @@ type CatalogSettings struct {
 	// while Arcana is running. Off by default: Arcana makes no network
 	// requests unless asked.
 	AutoRefreshHours int `json:"autoRefreshHours"`
+}
+
+// ArchiveSuggestion is an Internet Archive item a paired program suggested.
+type ArchiveSuggestion struct {
+	ID         string    `json:"id"`
+	Identifier string    `json:"identifier"`
+	Title      string    `json:"title,omitempty"`
+	From       string    `json:"from"`
+	At         time.Time `json:"at"`
 }
 
 // UpdateSettings control application updates.
@@ -255,11 +274,12 @@ func DefaultSettings() Settings {
 		MaxConcurrentDownloads: 2,
 		Server:                 ServerSettings{Port: 8470, MDNS: true, Name: "arcana"},
 		Catalog: CatalogSettings{
-			KiwixEnabled:        true,
-			KiwixURL:            "https://library.kiwix.org",
-			GutenbergMirror:     "https://gutenberg.pglaf.org",
-			OpenFDAEnabled:      true,
-			TranslationsEnabled: true,
+			KiwixEnabled:           true,
+			KiwixURL:               "https://library.kiwix.org",
+			GutenbergMirror:        "https://gutenberg.pglaf.org",
+			OpenFDAEnabled:         true,
+			InternetArchiveEnabled: true,
+			TranslationsEnabled:    true,
 		},
 		Updates:        UpdateSettings{URL: "https://github.com/KK4ODA/arcana/releases/latest/download", AutoCheck: true},
 		Maps:           MapSettings{Enabled: true},

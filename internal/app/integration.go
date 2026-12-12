@@ -85,6 +85,9 @@ type citationLicense struct {
 	Name        string `json:"name,omitempty"`
 	URL         string `json:"url,omitempty"`
 	Attribution string `json:"attribution,omitempty"`
+	// NoDerivatives: the license forbids adaptations, so excerpts are not
+	// offered (ADR-0031).
+	NoDerivatives bool `json:"noDerivatives,omitempty"`
 }
 
 // CitationFor describes an installed resource.
@@ -96,7 +99,8 @@ func CitationFor(in store.Installed) Citation {
 	}
 	return Citation{ResourceID: in.ResourceID, Title: r.Title, Publisher: r.Publisher, Edition: in.Version,
 		Published: r.Published, SourceURL: r.SourceURL, Warnings: w,
-		License: citationLicense{ID: r.License.ID, Name: r.License.Name, URL: r.License.URL, Attribution: r.License.Attribution}}
+		License: citationLicense{ID: r.License.ID, Name: r.License.Name, URL: r.License.URL, Attribution: r.License.Attribution,
+			NoDerivatives: r.License.NoDerivatives}}
 }
 
 // Footer is a one-line attribution for plain-text excerpts.

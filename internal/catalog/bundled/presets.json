@@ -233,6 +233,21 @@
           "reason": "Background on radio, propagation and geography."
         },
         {
+          "family": "ia.dlarc-neets",
+          "priority": 2,
+          "reason": "The Navy's electricity and electronics course (public domain)."
+        },
+        {
+          "family": "ia.dlarc-ntia-its",
+          "priority": 3,
+          "reason": "Government reports on radio propagation and antennas (public domain)."
+        },
+        {
+          "family": "ia.dlarc-cq-1945-1963",
+          "priority": 3,
+          "reason": "CQ magazine, 1945 to 1963: projects and antennas (public domain)."
+        },
+        {
           "family": "kiwix.raspberrypi.stackexchange.com_en_all",
           "priority": 3,
           "reason": "Small computers used for digital modes."
