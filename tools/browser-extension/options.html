@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add to Arcana: settings</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<h1>Add to Arcana</h1>
+<p>Enter the address of your Arcana, as you open it in the browser, then pair. Arcana shows the request under
+<b>Settings → Integrations</b>; approve it there if the code matches.</p>
+<form id="pair">
+  <label>Arcana address <input id="server" type="url" placeholder="http://arcana.local:8470" required></label>
+  <button type="submit">Pair</button>
+</form>
+<p id="status" role="status"></p>
+<p class="small">The extension asks only for permission to reach that address. It sends Arcana the identifier and title
+of an archive.org item when you press <b>Add to Arcana</b>, and nothing else. Arcana checks each item’s license before
+it is downloaded.</p>
+<p><button id="forget" type="button">Forget this Arcana</button></p>
+<script src="options.js"></script>
+</body>
+</html>

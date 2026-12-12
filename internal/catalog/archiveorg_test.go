@@ -16,6 +16,7 @@ import (
 type iaFetcher struct {
 	search   map[string]string // query -> docs JSON array
 	metadata map[string]string // identifier -> metadata JSON
+	down     map[string]bool   // identifier -> answer 503
 
 	mu    sync.Mutex // Resolve fetches metadata concurrently
 	calls []string
@@ -37,8 +38,12 @@ func (f *iaFetcher) Get(_ context.Context, raw string, max int64) ([]byte, error
 		}
 		return []byte(`{"responseHeader":{"status":0},"response":{"numFound":1,"start":0,"docs":` + docs + `}}`), nil
 	case strings.HasPrefix(u.Path, "/metadata/"):
-		if m, ok := f.metadata[strings.TrimPrefix(u.Path, "/metadata/")]; ok {
+		id := strings.TrimPrefix(u.Path, "/metadata/")
+		if m, ok := f.metadata[id]; ok {
 			return []byte(m), nil
+		}
+		if f.down[id] {
+			return nil, fmt.Errorf("GET %s: 503 Service Unavailable", raw)
 		}
 	}
 	return nil, fmt.Errorf("GET %s: 404 Not Found", raw)
@@ -89,13 +94,28 @@ func TestArchiveOrgRulesAreReviewed(t *testing.T) {
 		}
 	}
 	seen := map[string]bool{}
+	ids := map[string]bool{}
 	for _, pk := range rules.Packs {
-		if seen[pk.ID] || !idRe.MatchString("ia."+pk.ID) || pk.Query == "" {
+		if ids[pk.ID] || !idRe.MatchString("ia."+pk.ID) || pk.Query == "" {
 			t.Errorf("pack %q: duplicate, bad id or no query", pk.ID)
 		}
-		seen[pk.ID] = true
-		if !pk.License.Verified || pk.License.Notes == "" || !strings.Contains(pk.License.Notes, "Reviewed") {
-			t.Errorf("pack %s: a pack's license must be reviewed and say so", pk.ID)
+		ids[pk.ID] = true
+		// Only packs with a reviewed license may appear in collections.
+		seen[pk.ID] = pk.LicenseFrom == "" && pk.SplitBy == ""
+		switch pk.LicenseFrom {
+		case "":
+			if !pk.License.Verified || pk.License.Notes == "" || !strings.Contains(pk.License.Notes, "Reviewed") {
+				t.Errorf("pack %s: a pack's license must be reviewed and say so", pk.ID)
+			}
+		case "items":
+			if pk.License.ID != "" {
+				t.Errorf("pack %s: takes its license from the items but also names one", pk.ID)
+			}
+		default:
+			t.Errorf("pack %s: licenseFrom %q", pk.ID, pk.LicenseFrom)
+		}
+		if archiveFormats[pk.mediaType()] == "" || (pk.SplitBy != "" && pk.SplitBy != "decade") {
+			t.Errorf("pack %s: media type %q, split %q", pk.ID, pk.MediaType, pk.SplitBy)
 		}
 		if !IsCategory(pk.Category) || pk.Title == "" || pk.Description == "" {
 			t.Errorf("pack %s: category %q, title or description missing", pk.ID, pk.Category)
@@ -105,7 +125,7 @@ func TestArchiveOrgRulesAreReviewed(t *testing.T) {
 	for _, ps := range presets {
 		for _, it := range ps.Items {
 			if strings.HasPrefix(it.Family, "ia.") && !seen[strings.TrimPrefix(it.Family, "ia.")] {
-				t.Errorf("preset %s names %s, which is not a pack", ps.ID, it.Family)
+				t.Errorf("preset %s names %s, which is not a reviewed, unsplit pack", ps.ID, it.Family)
 			}
 		}
 	}
@@ -139,7 +159,7 @@ func TestArchiveOrgFetchBuildsReviewedPacks(t *testing.T) {
 		t.Errorf("items %d, want 4", r.Stats["items"])
 	}
 	// Items of 10 bytes estimate to 0.
-	want := int64(100000000*archiveSizeFactor) + int64(120000000*archiveSizeFactor)
+	want := int64(100000000*archiveSizeFactor["texts"]) + int64(120000000*archiveSizeFactor["texts"])
 	if !r.SizeEstimated || r.DownloadSize != want {
 		t.Errorf("size %d estimated %v, want %d", r.DownloadSize, r.SizeEstimated, want)
 	}
@@ -199,6 +219,7 @@ func TestArchiveOrgResolveRefusesPartialPacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	delete(f.metadata, "NEETSModule02")
+	f.down = map[string]bool{"NEETSModule02": true}
 	if _, err := p.Resolve(context.Background(), f, res[0]); err == nil || !strings.Contains(err.Error(), "NEETSModule02") {
 		t.Fatalf("err %v", err)
 	}
@@ -211,6 +232,21 @@ func TestArchiveOrgResolveRefusesPartialPacks(t *testing.T) {
 	}
 	if n != 3 {
 		t.Errorf("%d attempts", n)
+	}
+	// A missing item (404) is not tried again.
+	f.down = nil
+	f.calls = nil
+	if _, err := p.Resolve(context.Background(), f, res[0]); err == nil {
+		t.Fatal("resolved a pack with a missing item")
+	}
+	n = 0
+	for _, c := range f.calls {
+		if strings.HasSuffix(c, "/metadata/NEETSModule02") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("404: %d attempts", n)
 	}
 
 	unknown := res[0]

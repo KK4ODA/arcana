@@ -32,8 +32,10 @@ not yet code-signed (see [Status](#status)).
 - **Real catalog.** Over 3,600 offline archives from the Kiwix library
   (Wikipedia, WikiMed, Stack Exchange, iFixit, Project Gutenberg and more),
   541 map regions, Project Gutenberg's practical shelves (optional),
-  public-domain amateur radio packs from the Internet Archive's DLARC
-  (NEETS, Army TM 11 manuals, NTIA propagation reports, CQ 1945–1963), a
+  amateur radio material from the Internet Archive's DLARC (NEETS, Army
+  TM 11 manuals, NTIA propagation reports, CQ, 73 and other magazines by
+  decade, podcasts, QSL cards) plus search of archive.org with a browser
+  extension, a
   curated catalog and signed community catalogs. Licenses, redistribution
   status, publication dates and medical or regulatory warnings are shown
   for every resource.

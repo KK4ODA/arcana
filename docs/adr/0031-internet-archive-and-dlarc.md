@@ -51,7 +51,7 @@ that are 90 % or more of its size: a NEETS module is a 2 MB PDF in a
   catalog entry. The resolver stays registered when the provider is
   turned off, so queued downloads never fetch the placeholder.
 - **Never offered:** items archive.org marks access-restricted or dark,
-  items not of media type `texts` (for now), and items in lending or
+  items not of media type `texts`, `audio` or `image`, and items in lending or
   copyrighted collections (`inlibrary`, `printdisabled`, `lendinglibrary`,
   `internetarchivebooks`, `dlarc-library`, `pub_qst`).
 - **Licenses.** A pack's license is its reviewed rule, marked verified.
@@ -73,18 +73,56 @@ that are 90 % or more of its size: a NEETS module is a 2 MB PDF in a
   Arcana computes. Before resolution the download list marks pack
   downloads unverified, as it does for any entry without SHA-256.
 
-## Later phases
-2. A maintainer script that builds a signed DLARC feed of sub-collections
-   and series (73 Magazine, newsletters, podcasts) with measured sizes; a
-   series browser by year; packs by decade; OCR text (`_djvu.txt`) in
-   search.
-3. An audio player (Amateur Radio Newsline, Ham Radio & More, podcasts)
-   and an image viewer (QSL cards, ephemera).
-4. Searching archive.org from Discover and adding an item by pasting its
-   link, using `ArchiveLicense`; rights-unknown items behind a switch,
-   never in presets or drive exports.
-5. A `library:queue` integration scope and a browser extension that adds
-   an archive.org item, confirmed in Arcana.
+## Phases 2–5 (implemented)
+- **Series by decade.** A pack with `splitBy: "decade"` becomes one
+  resource per decade of its items' dates (`ia.dlarc-73-magazine-1960s`,
+  `…-undated`), so a long run of a magazine can be taken in parts. Packs
+  with `licenseFrom: "items"` take the license the items declare: the
+  common one if they agree, otherwise `LicenseRef-rights-unknown` with the
+  no-derivatives and noncommercial terms of any item carried over. Such
+  packs are never in collections (a test enforces it). Added: 73 Magazine,
+  CQ 1964–2023, Popular Electronics, Radio-Electronics and Radio News by
+  decade; Ham Radio & More, This Week in Amateur Radio, QSO Today and
+  Foundations of Amateur Radio (audio) by decade; two QSL card
+  collections (images). Their collection names were not checked against
+  archive.org from the build machine; a query that finds nothing leaves the
+  pack out of the catalog.
+- **Audio and pictures.** Items of media type `audio` and `image` are
+  offered: audio downloads every file of the best MP3 derivative, pictures
+  every JPEG (or PNG), at most 200 files an item, each with its own title
+  and date. The library opens recordings in a player (playlist, speed,
+  resume where you stopped, kept in the browser) and pictures in a gallery
+  (thumbnails, keyboard navigation). Both load files from the content
+  origin; the CSP allows it for `img-src` as it already did for
+  `media-src`.
+- **Search and paste a link.** *Discover → Internet Archive* searches
+  archive.org (`advancedsearch.php`, 50 a page), limited to DLARC by
+  default. By default only items that declare a license are listed; a
+  switch adds items with none, labelled "Personal use". Lending, restricted
+  and blocked items, and media types Arcana cannot open, are dropped from
+  the query and again from the results. Pasting a link or identifier adds
+  one item: its metadata is read, checked the same way and validated, its
+  identifier is kept in settings (at most 500) and the resource is stored
+  in the catalog and the provider's cache, so it survives a restart
+  offline. Item resource IDs are `ia.item-<identifier>` in lower case, with
+  a short hash when the identifier has capitals.
+- **Rights unknown stays personal.** Items whose source states no license
+  are never in collections and drive exports refuse them.
+- **Browser extension.** A `library:queue` integration scope allows only
+  `POST /library/suggest {ref, title}`: the item waits in *Discover →
+  Internet Archive* until the operator accepts (adds and downloads) or
+  dismisses it (at most 100 waiting). `tools/browser-extension/` is a
+  Manifest V3 extension for Chromium browsers and Firefox that adds an
+  "Add to Arcana" button on archive.org item pages and pairs through the
+  existing pairing flow, asking host permission for the paired Arcana
+  only. The cross-site request guard lets a browser extension origin
+  (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`)
+  reach the integration API, which needs a bearer token anyway, and
+  nothing else.
+- **Retries.** A 4xx answer from archive.org is not retried; network
+  errors and 5xx are, three times.
+- Not done: OCR text (`_djvu.txt`) in search, and a signed feed of every
+  DLARC sub-collection with measured sizes.
 
 ## Consequences
 - Arcana contacts archive.org on catalog refresh (one request per pack)

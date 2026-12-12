@@ -116,7 +116,7 @@ func (p *accessPolicy) guardMutations(next http.Handler) http.Handler {
 		default:
 			// Other origins, including Arcana's own content origin on the
 			// neighbouring port (same site, different origin), are refused.
-			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" && !extensionIntegrationCall(r) {
 				writeError(w, http.StatusForbidden, "Cross-site request refused.")
 				return
 			}
@@ -205,8 +205,9 @@ func appHeaders(contentPort int) func(http.Handler) http.Handler {
 			// 'wasm-unsafe-eval' lets the translation worker compile the
 			// Bergamot engine; it does not permit eval() of JavaScript.
 			// Films play in the interface from the content origin
-			// (media-src), which keeps the session token out of reach.
-			h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; worker-src 'self'; "+
+			// (media-src), which keeps the session token out of reach;
+			// QSL cards and other pictures are shown the same way (img-src).
+			h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob: "+contentOrigin+"; worker-src 'self'; "+
 				"connect-src 'self'; media-src "+contentOrigin+"; frame-src "+contentOrigin+"; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
 			h.Set("X-Content-Type-Options", "nosniff")
 			h.Set("Referrer-Policy", "no-referrer")
@@ -220,4 +221,19 @@ func appHeaders(contentPort int) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// extensionIntegrationCall reports a call to the integration API from a
+// browser extension (the "Add to Arcana" button, ADR-0031). Extensions
+// with access to this address are not bound by the same-origin policy, so
+// their requests can look cross-site. They are let through to the
+// integration API only, where every call but pairing needs a bearer token
+// (which a web page cannot add without a CORS preflight Arcana does not
+// answer) and pairing needs the operator's approval.
+func extensionIntegrationCall(r *http.Request) bool {
+	if !strings.HasPrefix(r.URL.Path, integrationPrefix+"/") {
+		return false
+	}
+	o := r.Header.Get("Origin")
+	return strings.HasPrefix(o, "chrome-extension://") || strings.HasPrefix(o, "moz-extension://") || strings.HasPrefix(o, "safari-web-extension://")
 }

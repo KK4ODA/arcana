@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Add to Arcana",
+  "version": "0.1.0",
+  "description": "Suggest Internet Archive items to your Arcana library from archive.org.",
+  "permissions": ["storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://archive.org/details/*"],
+      "js": ["content.js"],
+      "css": ["content.css"]
+    }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "action": { "default_title": "Arcana settings" },
+  "browser_specific_settings": {
+    "gecko": { "id": "add-to-arcana@arcana.local", "strict_min_version": "121.0" }
+  }
+}

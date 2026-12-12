@@ -3,7 +3,7 @@
  "info": {
   "title": "Arcana integration API",
   "version": "1",
-  "description": "Lets other programs on this computer or the local network use an Arcana library: search with citations, article text, short links, position, map references, library events, copying resources between libraries, and questions answered from the library. Every call except discovery and pairing needs a bearer token the library's operator approved, with the scopes it lists. Nothing in v1 changes the library. Field names are stable within v1; fields are only added. See docs/integration-api.md.",
+  "description": "Lets other programs on this computer or the local network use an Arcana library: search with citations, article text, short links, position, map references, library events, copying resources between libraries, and questions answered from the library. Every call except discovery and pairing needs a bearer token the library's operator approved, with the scopes it lists. Nothing in v1 changes the library: a program with library:queue can only suggest an Internet Archive item, which the operator accepts or dismisses. Field names are stable within v1; fields are only added. See docs/integration-api.md.",
   "license": {
    "name": "GPL-3.0-or-later",
    "identifier": "GPL-3.0-or-later"
@@ -1026,6 +1026,85 @@
      }
     },
     "security": []
+   }
+  },
+  "/library/suggest": {
+   "post": {
+    "summary": "Suggest an Internet Archive item to add to the library",
+    "tags": [
+     "library"
+    ],
+    "description": "Needs library:queue. Records the suggestion only: nothing is fetched or added until the operator accepts it in Arcana (Discover → Internet Archive), where lending, restricted and unopenable items are refused. Suggesting the same item again returns the waiting suggestion. At most 100 suggestions wait at once.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "ref"
+        ],
+        "properties": {
+         "ref": {
+          "type": "string",
+          "description": "An archive.org item link (https://archive.org/details/<identifier>) or identifier."
+         },
+         "title": {
+          "type": "string",
+          "description": "The item's title as the program saw it, shown to the operator."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Suggested",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "suggestion": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "identifier": {
+             "type": "string"
+            },
+            "title": {
+             "type": "string"
+            },
+            "from": {
+             "type": "string"
+            },
+            "at": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          },
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Not an archive.org item, or too many suggestions waiting"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     }
+    }
    }
   }
  }

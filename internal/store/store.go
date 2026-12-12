@@ -271,6 +271,41 @@ func (s *Store) ReplaceProviderResources(ctx context.Context, providerID, name s
 }
 
 // RecordProviderError notes a failed refresh without touching cached entries.
+// UpsertResources adds or replaces individual resources of a provider
+// without touching its other entries or its refresh record, for entries a
+// user adds one at a time (an Internet Archive item).
+func (s *Store) UpsertResources(ctx context.Context, rs []catalog.Resource) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, r := range rs {
+		data, err := json.Marshal(r)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM resources_fts WHERE id = ?`, r.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM resources WHERE id = ?`, r.ID); err != nil {
+			return err
+		}
+		langs := "," + strings.Join(r.Languages, ",") + ","
+		if _, err := tx.ExecContext(ctx, `INSERT INTO resources
+			(id, provider, family, variant, title, category, languages, version, published, download_size, format, redistribution, popularity, data)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ID, r.Provider, r.Family, r.Variant, r.Title, r.Category, langs, r.Version,
+			r.Published, r.DownloadSize, r.Format, r.License.Redistribution, r.Popularity, string(data)); err != nil {
+			return fmt.Errorf("insert %s: %w", r.ID, err)
+		}
+		tags := strings.Join(append(append([]string{}, r.Tags...), r.Family, r.Subcategory, r.Publisher), " ")
+		if _, err := tx.ExecContext(ctx, `INSERT INTO resources_fts (id, title, description, tags) VALUES (?,?,?,?)`, r.ID, r.Title, r.Description, tags); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func (s *Store) RecordProviderError(ctx context.Context, providerID, name, msg string) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO providers (id, name, last_attempt, last_error) VALUES (?,?,?,?)
 		ON CONFLICT(id) DO UPDATE SET last_attempt=excluded.last_attempt, last_error=excluded.last_error`,

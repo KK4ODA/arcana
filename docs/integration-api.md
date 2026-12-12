@@ -53,6 +53,7 @@ can be revoked at any time.
 | `maps:read` | `GET /maps/reference` |
 | `location:read` | `GET /location`; location events |
 | `library:read` | `GET /library`, `GET /files/{id}/{name}` (another Arcana copying); library events |
+| `library:queue` | `POST /library/suggest` (the browser extension in `tools/browser-extension/`) |
 | `assistant:ask` | `GET /ask` (uses the host's processor; works only while the owner has the assistant turned on) |
 
 ## Endpoints
@@ -70,6 +71,7 @@ can be revoked at any time.
 | `GET /maps/reference?lat=&lon=` | `{decimal, dms, ddm, maidenhead, nearby:[{name, kind, lat, lon, distance, bearing}]}`; nearby places come from installed maps |
 | `GET /events` | Server-sent events: `hello`, `location` (at most once a second), `library` (installed content changed); keep-alive comments every 30 s |
 | `GET /library` | `{library:{id,label}, resources:[{resource, version, files:[{name,size,sha256}], verification, unverified}]}` |
+| `POST /library/suggest` `{ref, title}` | `202 {suggestion:{id, identifier, title, from, at}, message}`: suggests an archive.org item (a link or identifier) to the operator, who accepts or dismisses it under *Discover → Internet Archive*; nothing is downloaded until then. 400 for a link that is not an archive.org item |
 | `GET /files/{id}/{name}` | The installed file, with `Range` support, `ETag` and `X-Arcana-SHA256` |
 | `GET /ask?q=&in=` | `{question, answer, notFound, unsupported, cited:[n], passages:[{n, resourceId, path, kind, title, text, score, source, citation}], truncated, sources}`: an answer written from the library's passages, citing them as `[n]`; `notFound` when the library does not cover the question (no model runs then). `in` limits the question to some resources, comma-separated IDs as search results and `/library` give them (400 for one that is not installed or holds nothing to search); `sources` repeats them, empty when the whole library was searched. Can take a minute on a small computer; 429 when several questions are already being answered, 503 when the assistant is off |
 

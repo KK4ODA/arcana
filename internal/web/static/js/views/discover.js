@@ -45,7 +45,8 @@ export async function discoverView(main, params) {
         : 'Only the built-in catalog is loaded. Refresh while connected to the internet to load the Kiwix library and other sources.',
       kiwixProvider?.lastError ? h('span', { class: 'badge warn', title: kiwixProvider.lastError }, 'Last refresh failed') : null),
     canChange ? h('button', { onclick: refresh }, 'Refresh catalog') : null,
-    h('button', { onclick: () => openPresets() }, 'Collections and recommendations'));
+    h('button', { onclick: () => openPresets() }, 'Collections and recommendations'),
+    h('a', { class: 'button', href: '#/archive', title: 'Search archive.org, including the DLARC ham radio library' }, 'Internet Archive'));
 
   // Sidebar: categories
   const side = h('ul', { class: 'sidelist' });

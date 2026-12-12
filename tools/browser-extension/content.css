@@ -1,0 +1,7 @@
+#arcana-add { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; display: flex; gap: 8px; align-items: center;
+  max-width: 420px; padding: 8px 10px; background: #1b1d20; color: #eee; border-radius: 8px; font: 14px/1.4 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+#arcana-add button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #5b8; background: #2d6a4f; color: #fff; cursor: pointer; }
+#arcana-add button:disabled { opacity: .6; cursor: default; }
+#arcana-add.err span { color: #f99; }
+#arcana-add a { color: #9cf; }

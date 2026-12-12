@@ -116,6 +116,7 @@ func Open(root string, opts Options) (*App, error) {
 		return nil, err
 	}
 	a := &App{Lib: lib, Log: log, opts: opts, archiveOrg: &catalog.ArchiveOrgProvider{}}
+	a.archiveOrg.Items = func() []string { return a.Lib.Settings.Get().Catalog.ArchiveItems }
 
 	if lib.ReadOnly {
 		a.Store, err = store.OpenMemory()

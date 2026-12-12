@@ -17,10 +17,17 @@
       "description": "The U.S. Navy's self-study course in electricity and electronics: matter and direct current, alternating current, circuit protection, generators and motors, solid-state devices, power supplies, amplifiers, wave generation, test equipment, radio-frequency communications, waveguides, radar and number systems. From DLARC, the Digital Library of Amateur Radio & Communications.",
       "category": "radio-communications",
       "subcategory": "training",
-      "tags": ["electronics", "training", "military", "dlarc"],
+      "tags": [
+        "electronics",
+        "training",
+        "military",
+        "dlarc"
+      ],
       "publisher": "Naval Education and Training Professional Development and Technology Center (United States Navy)",
       "sourceUrl": "https://archive.org/search?query=identifier%3ANEETSModule%2A",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "query": "collection:dlarc AND identifier:NEETSModule*",
       "maxItems": 40,
       "license": {
@@ -31,7 +38,10 @@
         "notes": "Training manuals written by the US Navy are works of the US federal government and not subject to US copyright (17 U.S.C. 105). The Internet Archive items carry the Public Domain Mark. Reviewed 2026-12-12."
       },
       "warnings": [
-        {"kind": "outdated", "text": "Written in the 1980s and 1990s. The electronics theory still holds; equipment, parts and practices described may be obsolete."}
+        {
+          "kind": "outdated",
+          "text": "Written in the 1980s and 1990s. The electronics theory still holds; equipment, parts and practices described may be obsolete."
+        }
       ]
     },
     {
@@ -40,10 +50,18 @@
       "description": "Technical reports, handbooks and memoranda from the Institute for Telecommunication Sciences of the U.S. National Telecommunications and Information Administration and its predecessors: radio propagation, ionospheric prediction, antennas, noise and spectrum measurement. From DLARC.",
       "category": "radio-communications",
       "subcategory": "propagation",
-      "tags": ["propagation", "antennas", "spectrum", "government", "dlarc"],
+      "tags": [
+        "propagation",
+        "antennas",
+        "spectrum",
+        "government",
+        "dlarc"
+      ],
       "publisher": "Institute for Telecommunication Sciences, NTIA (United States Department of Commerce)",
       "sourceUrl": "https://archive.org/search?query=collection%3Adlarc+identifier%3Antia-its-%2A",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "query": "collection:dlarc AND identifier:ntia-its-*",
       "maxItems": 400,
       "license": {
@@ -54,7 +72,10 @@
         "notes": "Reports written by employees of NTIA/ITS and its predecessors are works of the US federal government and not subject to US copyright (17 U.S.C. 105). The Internet Archive items carry the Public Domain Mark. Reviewed 2026-12-12."
       },
       "warnings": [
-        {"kind": "outdated", "text": "Research reports from several decades; later work may supersede their methods and figures."}
+        {
+          "kind": "outdated",
+          "text": "Research reports from several decades; later work may supersede their methods and figures."
+        }
       ]
     },
     {
@@ -63,10 +84,17 @@
       "description": "U.S. Army technical manuals in the TM 11 series: radio sets, antennas, power units, test equipment and communications procedures, many with circuit descriptions and schematics. From DLARC.",
       "category": "radio-communications",
       "subcategory": "manuals",
-      "tags": ["military", "manual", "equipment", "dlarc"],
+      "tags": [
+        "military",
+        "manual",
+        "equipment",
+        "dlarc"
+      ],
       "publisher": "Headquarters, Department of the Army (United States)",
       "sourceUrl": "https://archive.org/search?query=collection%3Adlarc+identifier%3ATM11%2A",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "query": "collection:dlarc AND (identifier:TM11* OR identifier:Tm11* OR identifier:tm11*)",
       "maxItems": 1000,
       "license": {
@@ -77,7 +105,10 @@
         "notes": "Army technical manuals are works of the US federal government and not subject to US copyright (17 U.S.C. 105). Reviewed 2026-12-12."
       },
       "warnings": [
-        {"kind": "outdated", "text": "Manuals for military equipment from the 1940s onward. Safety practices, especially around high voltage, may be out of date."}
+        {
+          "kind": "outdated",
+          "text": "Manuals for military equipment from the 1940s onward. Safety practices, especially around high voltage, may be out of date."
+        }
       ]
     },
     {
@@ -86,10 +117,17 @@
       "description": "Every issue of CQ magazine from its first in 1945 to 1963 that the Internet Archive holds: construction projects, antennas, DX, operating news and the amateur radio world of the time. From DLARC.",
       "category": "radio-communications",
       "subcategory": "magazines",
-      "tags": ["magazine", "history", "construction", "dlarc"],
+      "tags": [
+        "magazine",
+        "history",
+        "construction",
+        "dlarc"
+      ],
       "publisher": "Cowan Publishing (CQ magazine)",
       "sourceUrl": "https://archive.org/details/cq-amateur-radio",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "query": "collection:cq-amateur-radio AND date:[1945-01-01 TO 1963-12-31]",
       "maxItems": 400,
       "license": {
@@ -100,8 +138,290 @@
         "notes": "The Internet Archive's CQ collection states: \"Issues published before 1964 have lost their copyright and are in the public domain.\" The items carry the Public Domain Mark. Status in other countries may differ. Reviewed 2026-12-12."
       },
       "warnings": [
-        {"kind": "outdated", "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."}
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
       ]
+    },
+    {
+      "id": "dlarc-73-magazine",
+      "title": "73 Magazine",
+      "description": "The amateur radio magazine Wayne Green published from 1960 to 2003: construction projects, antennas, FM and repeaters, digital modes and editorials. The publisher donated the run to the Internet Archive; it states no license. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": [
+        "magazine",
+        "history",
+        "construction",
+        "dlarc"
+      ],
+      "publisher": "73 Magazine (Wayne Green)",
+      "sourceUrl": "https://archive.org/details/73-magazine",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:73-magazine",
+      "maxItems": 1000,
+      "mediaType": "texts",
+      "licenseFrom": "items",
+      "splitBy": "decade",
+      "warnings": [
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
+      ]
+    },
+    {
+      "id": "dlarc-cq-1964-2023",
+      "title": "CQ Amateur Radio magazine, 1964–2023",
+      "description": "CQ magazine from 1964 until it stopped publishing in 2023. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": [
+        "magazine",
+        "history",
+        "construction",
+        "dlarc"
+      ],
+      "publisher": "CQ Communications",
+      "sourceUrl": "https://archive.org/details/cq-amateur-radio",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:cq-amateur-radio AND date:[1964-01-01 TO 2099-12-31]",
+      "maxItems": 1000,
+      "mediaType": "texts",
+      "licenseFrom": "items",
+      "splitBy": "decade",
+      "warnings": [
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
+      ]
+    },
+    {
+      "id": "dlarc-popular-electronics",
+      "title": "Popular Electronics magazine",
+      "description": "The hobby electronics magazine (1954–2003): projects, circuits, test equipment and early home computers. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": [
+        "magazine",
+        "electronics",
+        "construction",
+        "dlarc"
+      ],
+      "publisher": "Ziff-Davis and later publishers",
+      "sourceUrl": "https://archive.org/details/popular-electronics",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:popular-electronics",
+      "maxItems": 1000,
+      "mediaType": "texts",
+      "licenseFrom": "items",
+      "splitBy": "decade",
+      "warnings": [
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
+      ]
+    },
+    {
+      "id": "dlarc-radio-electronics",
+      "title": "Radio-Electronics magazine",
+      "description": "Radio, television and electronics servicing and construction magazine. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": [
+        "magazine",
+        "electronics",
+        "construction",
+        "dlarc"
+      ],
+      "publisher": "Gernsback Publications",
+      "sourceUrl": "https://archive.org/details/radio-electronics",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:radio-electronics",
+      "maxItems": 1000,
+      "mediaType": "texts",
+      "licenseFrom": "items",
+      "splitBy": "decade",
+      "warnings": [
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
+      ]
+    },
+    {
+      "id": "dlarc-radio-news",
+      "title": "Radio News magazine",
+      "description": "Hugo Gernsback's radio magazine from 1919: early broadcasting, receivers, and amateur radio between the wars. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "magazines",
+      "tags": [
+        "magazine",
+        "history",
+        "dlarc"
+      ],
+      "publisher": "Experimenter Publishing and later publishers",
+      "sourceUrl": "https://archive.org/details/radio-news",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:radio-news",
+      "maxItems": 1000,
+      "mediaType": "texts",
+      "licenseFrom": "items",
+      "splitBy": "decade",
+      "warnings": [
+        {
+          "kind": "outdated",
+          "text": "Historical magazine. Band allocations, regulations and safety practices have changed since these issues were published."
+        }
+      ]
+    },
+    {
+      "id": "dlarc-ham-radio-and-more",
+      "title": "Ham Radio & More (radio show)",
+      "description": "The weekly radio show about amateur radio, digitized from cassettes: news, interviews and operating tips. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "audio",
+      "tags": [
+        "audio",
+        "radio show",
+        "history",
+        "dlarc"
+      ],
+      "publisher": "Ham Radio & More",
+      "sourceUrl": "https://archive.org/details/hamradioandmore",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:hamradioandmore",
+      "maxItems": 1000,
+      "mediaType": "audio",
+      "licenseFrom": "items",
+      "splitBy": "decade"
+    },
+    {
+      "id": "dlarc-twiar",
+      "title": "This Week in Amateur Radio",
+      "description": "The weekly amateur radio news program: news, interviews and features. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "audio",
+      "tags": [
+        "audio",
+        "news",
+        "dlarc"
+      ],
+      "publisher": "This Week in Amateur Radio",
+      "sourceUrl": "https://archive.org/details/twiar",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:twiar",
+      "maxItems": 1000,
+      "mediaType": "audio",
+      "licenseFrom": "items",
+      "splitBy": "decade"
+    },
+    {
+      "id": "dlarc-qso-today",
+      "title": "QSO Today podcast",
+      "description": "Interviews with radio amateurs about how they operate, build and experiment. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "audio",
+      "tags": [
+        "audio",
+        "podcast",
+        "interviews",
+        "dlarc"
+      ],
+      "publisher": "QSO Today (Eric Guth, 4Z1UG)",
+      "sourceUrl": "https://archive.org/details/qso-today-podcast",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:qso-today-podcast",
+      "maxItems": 1000,
+      "mediaType": "audio",
+      "licenseFrom": "items",
+      "splitBy": "decade"
+    },
+    {
+      "id": "dlarc-foundations-of-amateur-radio",
+      "title": "Foundations of Amateur Radio podcast",
+      "description": "Short weekly episodes for new and returning radio amateurs. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "audio",
+      "tags": [
+        "audio",
+        "podcast",
+        "beginners",
+        "dlarc"
+      ],
+      "publisher": "Onno Benschop (VK6FLAB)",
+      "sourceUrl": "https://archive.org/details/foundations-of-amateur-radio",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:foundations-of-amateur-radio",
+      "maxItems": 1000,
+      "mediaType": "audio",
+      "licenseFrom": "items",
+      "splitBy": "decade"
+    },
+    {
+      "id": "dlarc-qsl-cards-wn8ayd",
+      "title": "QSL cards (WN8AYD collection)",
+      "description": "Scanned QSL cards exchanged by radio amateurs. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "qsl-cards",
+      "tags": [
+        "qsl",
+        "images",
+        "history",
+        "dlarc"
+      ],
+      "publisher": "Internet Archive (DLARC)",
+      "sourceUrl": "https://archive.org/details/wn8ayd-qsl-cards",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:wn8ayd-qsl-cards",
+      "maxItems": 1000,
+      "mediaType": "image",
+      "licenseFrom": "items"
+    },
+    {
+      "id": "dlarc-qsl-cards-badger",
+      "title": "QSL cards (Badger Amateur Radio Society)",
+      "description": "Scanned QSL cards from the Badger Amateur Radio Society collection. From DLARC.",
+      "category": "radio-communications",
+      "subcategory": "qsl-cards",
+      "tags": [
+        "qsl",
+        "images",
+        "history",
+        "dlarc"
+      ],
+      "publisher": "Internet Archive (DLARC)",
+      "sourceUrl": "https://archive.org/details/badger-amateur-radio-qsl",
+      "languages": [
+        "en"
+      ],
+      "query": "collection:badger-amateur-radio-qsl",
+      "maxItems": 1000,
+      "mediaType": "image",
+      "licenseFrom": "items"
     }
   ]
 }

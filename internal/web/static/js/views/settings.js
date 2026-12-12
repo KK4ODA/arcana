@@ -74,8 +74,8 @@ export async function settingsView(main) {
       'More than 3,000 offline archives: Wikipedia and other Wikimedia projects, Stack Exchange, iFixit, Project Gutenberg and more.'),
     field('Project Gutenberg', h('label', { class: 'inline' }, gutenberg, 'Include practical public-domain books (about 6,500)'),
       'Health, farming, cooking, engineering, crafts and science books from Project Gutenberg\u2019s mirror. Gutenberg publishes no checksums, so these downloads are marked unverified. Historical medical books are marked as outdated.'),
-    field('Internet Archive', h('label', { class: 'inline' }, archiveOrg, 'Include reviewed packs from the Internet Archive'),
-      'Public-domain amateur radio and electronics material from DLARC, the Digital Library of Amateur Radio & Communications: the Navy\u2019s NEETS course, Army TM 11 manuals, NTIA propagation reports and CQ magazine from 1945 to 1963. Checked against the SHA-1 the archive publishes.'),
+    field('Internet Archive', h('label', { class: 'inline' }, archiveOrg, 'Include packs and search from the Internet Archive'),
+      'Amateur radio and electronics material from DLARC, the Digital Library of Amateur Radio & Communications: the Navy\u2019s NEETS course, Army TM 11 manuals, NTIA propagation reports, CQ, 73 and other magazines by decade, podcasts and QSL card collections. Each item carries the license the archive lists; items with none are marked for personal use. Discover \u2192 Internet Archive searches the whole archive. Checked against the SHA-1 the archive publishes.'),
     field('Additional catalogs', h('div', null, feedList,
       h('div', { class: 'row' }, fid, fname, furl, fkey, h('button', { disabled: ro, onclick: () => {
         if (!fid.value || !furl.value) { toast('Enter an id and a URL.'); return; }

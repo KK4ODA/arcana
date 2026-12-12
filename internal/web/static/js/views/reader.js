@@ -26,6 +26,10 @@ export async function readerView(main, id, params) {
     location.replace(`#/watch/${encodeURIComponent(id)}`);
     return null;
   }
+  if (r.format === 'audio' || r.format === 'image') {
+    location.replace(`#/${r.format === 'audio' ? 'listen' : 'gallery'}/${encodeURIComponent(id)}`);
+    return null;
+  }
   if (r.openPath.startsWith('/files/')) {
     location.replace(`#/doc?key=${encodeURIComponent(`res:${r.resourceId}/${r.openPath.split('/').pop()}`)}&resource=${encodeURIComponent(id)}`);
     return null;

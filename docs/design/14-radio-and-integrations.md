@@ -10,7 +10,13 @@
   energy/electrical categories.
 - **DLARC packs from the Internet Archive** (ADR-0031): the Navy's NEETS
   electronics course, NTIA/ITS propagation and spectrum reports, Army TM 11
-  signal manuals and CQ magazine 1945–1963, all public domain in the US.
+  signal manuals and CQ magazine 1945–1963, all public domain in the US;
+  then 73 Magazine, later CQ, Popular Electronics, Radio-Electronics and
+  Radio News by decade, ham radio podcasts (played in Arcana's audio
+  player) and QSL card collections (shown in its gallery), each under the
+  license its items declare. *Discover → Internet Archive* searches the
+  rest of DLARC and archive.org, and the `tools/browser-extension/` button
+  suggests an item from its archive.org page.
 - The **Amateur Radio Operator** preset combines these with general
   reference and small-computer Q&A (Raspberry Pi, Arduino) for digital
   modes.

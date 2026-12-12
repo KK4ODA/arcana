@@ -278,6 +278,7 @@ func (s *Server) appHandler() http.Handler {
 	mux.HandleFunc("GET /api/kolibri", s.withApp(s.handleKolibri))
 	mux.HandleFunc("GET /api/kolibri/search", s.withApp(s.handleKolibriSearch))
 	mux.HandleFunc("POST /api/kolibri/test", s.withApp(s.handleKolibriTest))
+	s.registerArchive(mux)
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "unknown API endpoint")
 	})
@@ -500,7 +501,7 @@ func (s *Server) installedViews(r *http.Request, a *app.App) ([]installedView, e
 			// the Apps page.
 		} else if res.Format != "zim" && len(in.Files) > 0 {
 			v.OpenPath = "/files/" + in.ResourceID + "/" + path.Base(in.Files[0].Path)
-			if len(in.Files) > 1 && (res.Format == "pdf" || res.Format == "epub") {
+			if res.Format == "audio" || res.Format == "image" || (len(in.Files) > 1 && (res.Format == "pdf" || res.Format == "epub")) {
 				v.Parts = installedParts(in)
 			}
 		} else if res.Format == "zim" {
@@ -520,14 +521,17 @@ func (s *Server) installedViews(r *http.Request, a *app.App) ([]installedView, e
 type installedPart struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
+	Date  string `json:"date,omitempty"`
 }
 
 // installedParts lists a resource's files with the titles its catalog entry
 // gave them, falling back to the file name.
 func installedParts(in store.Installed) []installedPart {
 	titles := map[string]string{}
+	dates := map[string]string{}
 	for _, f := range in.Resource.Files {
 		titles[f.Name] = f.Title
+		dates[f.Name] = f.Date
 	}
 	out := make([]installedPart, 0, len(in.Files))
 	for _, f := range in.Files {
@@ -536,7 +540,7 @@ func installedParts(in store.Installed) []installedPart {
 		if t == "" {
 			t = name
 		}
-		out = append(out, installedPart{Name: name, Title: t})
+		out = append(out, installedPart{Name: name, Title: t, Date: dates[name]})
 	}
 	return out
 }

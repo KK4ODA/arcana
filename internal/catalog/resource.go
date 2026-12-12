@@ -91,7 +91,10 @@ type File struct {
 	// Title describes one part of a multi-file resource ("CQ, Vol. 1-9,
 	// 1945-09"), shown in its list of contents.
 	Title string `json:"title,omitempty"`
-	Size  int64  `json:"size"`
+	// Date is the part's own date (YYYY, YYYY-MM or YYYY-MM-DD), such as a
+	// magazine issue's, used to group contents by year.
+	Date string `json:"date,omitempty"`
+	Size int64  `json:"size"`
 	// Hashes maps algorithm ("sha256", "sha512", "sha1", "md5") to a lower
 	// case hex digest.
 	Hashes map[string]string `json:"hashes,omitempty"`
@@ -179,6 +182,7 @@ var (
 	providerRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
 	versionRe  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 	hexRe      = regexp.MustCompile(`^[0-9a-f]+$`)
+	partDateRe = regexp.MustCompile(`^\d{4}(-\d{2}(-\d{2})?)?$`)
 	langRe     = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 )
 
@@ -263,6 +267,9 @@ func (r *Resource) Validate() error {
 			return fmt.Errorf("%s: file %q: %w", r.ID, f.Name, err)
 		}
 		f.Title = cleanText(f.Title, 200)
+		if f.Date != "" && !partDateRe.MatchString(f.Date) {
+			f.Date = ""
+		}
 		lower := strings.ToLower(f.Name)
 		if seen[lower] {
 			return fmt.Errorf("%s: duplicate file name %q", r.ID, f.Name)
