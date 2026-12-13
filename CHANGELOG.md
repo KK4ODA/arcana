@@ -3,7 +3,12 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
-## Unreleased
+## 0.15.1 — 2026-12-13
+
+A fix for the FDA drug label reference. Arcana 0.6.0 and later offer this
+version by themselves within a day of being online: choose *Update now* in
+the banner at the top of the page, or *Settings → Application updates →
+Check now* to look straight away.
 
 - **FDA drug labels download no longer loops** on "openFDA published a
   newer export". openFDA keeps only its newest export, so a download queued
