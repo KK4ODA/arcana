@@ -2,7 +2,9 @@ package drugs
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/KK4ODA/arcana/internal/catalog"
 )
@@ -69,3 +71,32 @@ func ResourceFor(ix Index, indexURL string) catalog.Resource {
 		ProviderRef:    map[string]string{"method": MethodBuild, "index": indexURL},
 	}
 }
+
+// Resolve implements catalog.Resolver: it describes the export openFDA
+// serves now. openFDA replaces its export in place and keeps no older one,
+// so a download queued from an older catalog builds the current export.
+func (p *Provider) Resolve(ctx context.Context, f catalog.Fetcher, r catalog.Resource) (catalog.Resource, error) {
+	u := r.ProviderRef["index"]
+	if u == "" {
+		u = p.IndexURL
+	}
+	if u == "" {
+		u = DefaultIndexURL
+	}
+	if !strings.HasPrefix(u, "https://") {
+		return r, errors.New("openFDA index must be an HTTPS address")
+	}
+	data, err := f.Get(ctx, u, 16<<20)
+	if err != nil {
+		return r, err
+	}
+	ix, err := ParseIndex(data)
+	if err != nil {
+		return r, err
+	}
+	return ResourceFor(ix, u), nil
+}
+
+// LatestOnly implements catalog.LatestOnly: openFDA serves only its newest
+// export.
+func (p *Provider) LatestOnly() bool { return true }

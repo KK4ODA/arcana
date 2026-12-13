@@ -299,3 +299,40 @@ func TestInstallFromServer(t *testing.T) {
 	}
 	_ = catalog.UpdateReplace
 }
+
+type fakeFetcher map[string]string
+
+func (f fakeFetcher) Get(_ context.Context, u string, _ int64) ([]byte, error) {
+	if b, ok := f[u]; ok {
+		return []byte(b), nil
+	}
+	return nil, fmt.Errorf("not found: %s", u)
+}
+
+// A download queued from an older catalog follows openFDA to its newest
+// export: openFDA keeps no older one to build.
+func TestResolveFollowsNewestExport(t *testing.T) {
+	const indexURL = "https://api.fda.gov/download.json"
+	old := ResourceFor(Index{Export: "2026-11-20", Total: 2, Partitions: []Partition{
+		{File: "https://download.open.fda.gov/drug/label/a.zip", SizeMB: "1"}}}, indexURL)
+	f := fakeFetcher{indexURL: `{"results":{"drug":{"label":{"export_date":"2026-12-11","total_records":3,"partitions":[` +
+		`{"file":"https://download.open.fda.gov/drug/label/b.zip","size_mb":"2.5","records":3}]}}}}`}
+	p := &Provider{}
+	if !p.LatestOnly() {
+		t.Fatal("openFDA must be marked latest-only")
+	}
+	res, err := p.Resolve(context.Background(), f, old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ID != old.ID || res.Version != "2026-12-11" || res.DownloadSize != 2_500_000 || res.ProviderRef["index"] != indexURL {
+		t.Fatalf("resolved %s %s %d %v", res.ID, res.Version, res.DownloadSize, res.ProviderRef)
+	}
+	if err := res.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	old.ProviderRef = map[string]string{"method": MethodBuild, "index": "http://api.fda.gov/download.json"}
+	if _, err := p.Resolve(context.Background(), f, old); err == nil {
+		t.Fatal("accepted a plain-HTTP index")
+	}
+}

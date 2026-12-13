@@ -30,6 +30,15 @@ type Resolver interface {
 	Resolve(ctx context.Context, f Fetcher, r Resource) (Resource, error)
 }
 
+// LatestOnly is implemented by resolvers whose source keeps only its newest
+// version (openFDA replaces its export in place). A queued download of such
+// a resource can never fetch the version it was queued for once the source
+// has moved on, so the download manager adopts the version the resolver
+// returns instead of failing or restarting forever.
+type LatestOnly interface {
+	LatestOnly() bool
+}
+
 // Fetcher performs bounded HTTP GETs. Catalog documents are untrusted, so
 // every read has a size cap.
 type Fetcher interface {

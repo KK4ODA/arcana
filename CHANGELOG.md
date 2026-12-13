@@ -3,6 +3,15 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
+## Unreleased
+
+- **FDA drug labels download no longer loops** on "openFDA published a
+  newer export". openFDA keeps only its newest export, so a download queued
+  from an older catalog (or one that was running when openFDA published)
+  could never finish: it restarted and waited forever. The download now
+  builds the export openFDA serves at the time, and this also works when the
+  openFDA catalog has since been turned off.
+
 ## 0.15.0 — 2026-12-12
 
 Amateur radio material from the Internet Archive: DLARC packs, search of
