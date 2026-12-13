@@ -367,6 +367,11 @@ func (a *App) resolvers() map[string]catalog.Resolver {
 	// Internet Archive downloads already queued must still resolve after
 	// the catalog is turned off: their placeholder file is not a download.
 	out[a.archiveOrg.ID()] = a.archiveOrg
+	// Likewise a queued FDA drug label build, which must follow openFDA to
+	// its newest export.
+	if _, ok := out["openfda"]; !ok {
+		out["openfda"] = &drugs.Provider{}
+	}
 	return out
 }
 

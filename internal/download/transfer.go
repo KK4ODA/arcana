@@ -179,15 +179,29 @@ func (m *Manager) execute(ctx context.Context, j *store.Job, rs *runState, persi
 			// already final; resolving would point back at the internet.
 			ok = false
 		}
+		latestOnly := false
 		if ok {
 			resolved, err := r.Resolve(ctx, m.opts.Fetcher, res)
 			if err != nil {
 				return classifyNetErr(err, "resolve download locations")
 			}
 			res = resolved
+			if lo, is := r.(catalog.LatestOnly); is {
+				latestOnly = lo.LatestOnly()
+			}
 		}
-		if res.Version != j.Version || res.ID != j.ResourceID {
+		if res.ID != j.ResourceID || (res.Version != j.Version && !latestOnly) {
 			return fail(kindFatal, "resolved resource does not match the queued version")
+		}
+		if res.Version != j.Version {
+			// The source keeps only its newest version: the queued one is
+			// gone, so download the one it has now.
+			if in, err := m.opts.Store.GetInstalled(ctx, res.ID); err == nil && in.Version == res.Version {
+				return fail(kindFatal, "version %s is already installed", res.Version)
+			}
+			m.log.Info("source has a newer version; downloading it instead", "job", j.ID,
+				"resource", res.ID, "queued", j.Version, "version", res.Version)
+			j.Version = res.Version
 		}
 		for _, f := range res.Files {
 			if f.Size <= 0 && !hasHash(f) && res.ProviderRef["method"] == "" {
