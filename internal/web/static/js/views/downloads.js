@@ -37,7 +37,7 @@ export async function downloadsView(main) {
         const pct = j.bytesTotal ? Math.min(100, (100 * j.bytesDone) / j.bytesTotal) : 0;
         const act = [];
         if (canChange) {
-          if (['queued', 'resolving', 'downloading', 'waiting'].includes(j.state)) act.push(h('button', { onclick: () => action(j, 'pause') }, 'Pause'));
+          if (['queued', 'resolving', 'downloading', 'verifying', 'waiting'].includes(j.state)) act.push(h('button', { onclick: () => action(j, 'pause') }, 'Pause'));
           if (['paused', 'waiting', 'failed'].includes(j.state)) act.push(h('button', { onclick: () => action(j, 'resume') }, j.state === 'failed' ? 'Retry' : 'Resume'));
           if (!['completed', 'cancelled', 'installing'].includes(j.state)) act.push(h('button', { class: 'danger', onclick: () => cancel(j) }, 'Cancel'));
           if (['completed', 'cancelled', 'failed'].includes(j.state)) act.push(h('button', { onclick: () => removeJob(j) }, 'Clear'));

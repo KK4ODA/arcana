@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -71,6 +72,11 @@ type Options struct {
 	MaxHTTPAttempts int
 	// StallTimeout aborts a transfer that receives no data for this long.
 	StallTimeout time.Duration
+	// JobStallTimeout restarts a job whose transfer has made no progress
+	// for this long, whatever it is waiting on; StallTimeout covers only
+	// a response body that stops. Default 10 × StallTimeout, at least 5
+	// minutes.
+	JobStallTimeout time.Duration
 	// Connections is how many requests one large download may run at once
 	// (pieces from several mirrors); ConnectionsPerMirror caps each mirror.
 	// SegmentSize is the piece size and SegmentWindow how many pieces may be
@@ -109,12 +115,30 @@ type runState struct {
 	speed     atomic.Int64 // bytes per second (smoothed)
 	mirror    atomic.Value // string
 	phase     atomic.Value // string: work that moves no bytes, see ExtractRequest.Phase
+	// lastProgress is when data last arrived (UnixNano); watched only
+	// while transferring is set, see watchStall.
+	lastProgress atomic.Int64
+	transferring atomic.Bool
+}
+
+// setDone records the job's bytes written and that the transfer is alive.
+func (rs *runState) setDone(n int64) {
+	rs.bytesDone.Store(n)
+	rs.touch()
+}
+
+func (rs *runState) touch() { rs.lastProgress.Store(time.Now().UnixNano()) }
+
+// idle is how long no data has arrived.
+func (rs *runState) idle() time.Duration {
+	return time.Since(time.Unix(0, rs.lastProgress.Load()))
 }
 
 var (
 	errPaused    = errors.New("paused")
 	errCancelled = errors.New("cancelled")
 	errShutdown  = errors.New("shutting down")
+	errStalled   = errors.New("no progress")
 )
 
 // New creates a Manager. Call Start to begin processing.
@@ -136,6 +160,9 @@ func New(opts Options) *Manager {
 	}
 	if opts.StallTimeout <= 0 {
 		opts.StallTimeout = 90 * time.Second
+	}
+	if opts.JobStallTimeout <= 0 {
+		opts.JobStallTimeout = max(10*opts.StallTimeout, 5*time.Minute)
 	}
 	if opts.Connections <= 0 {
 		opts.Connections = 6
@@ -308,8 +335,14 @@ func (m *Manager) schedule(ctx context.Context) {
 		jctx, cancel := context.WithCancelCause(ctx)
 		rs := &runState{cancel: cancel}
 		rs.mirror.Store("")
+		rs.phase.Store("")
+		rs.touch()
 		m.running[j.ID] = rs
-		m.wg.Add(1)
+		m.wg.Add(2)
+		go func() {
+			defer m.wg.Done()
+			m.watchStall(jctx, j.ID, rs)
+		}()
 		go func(j *store.Job) {
 			defer m.wg.Done()
 			m.run(jctx, j, rs)
@@ -568,6 +601,11 @@ func (m *Manager) List(ctx context.Context) ([]View, error) {
 			v.Speed = rs.speed.Load()
 			v.Mirror, _ = rs.mirror.Load().(string)
 			v.Phase, _ = rs.phase.Load().(string)
+			if rs.idle() > 5*time.Second {
+				// The speed is only updated when data arrives; without
+				// this a stalled transfer kept showing its last speed.
+				v.Speed = 0
+			}
 		}
 		m.mu.Unlock()
 		if j.State == store.JobCompleted {
@@ -613,4 +651,39 @@ func newJobID() string {
 	var b [8]byte
 	_, _ = rand.Read(b[:])
 	return time.Now().UTC().Format("20060102-150405") + "-" + hex.EncodeToString(b[:4])
+}
+
+// watchStall restarts a job whose transfer has received nothing for
+// JobStallTimeout. The per-request watchdogs cover a response that stops
+// sending, but not every wait (a piece that never finishes, a retry loop,
+// a blocked write), and a job stuck that way sat in the list indefinitely,
+// showing its last speed, until Arcana was restarted. Before cancelling,
+// the stacks of all goroutines go to the log so the cause can be found.
+func (m *Manager) watchStall(ctx context.Context, id string, rs *runState) {
+	every := min(m.opts.JobStallTimeout/4, 30*time.Second)
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		if !rs.transferring.Load() {
+			rs.touch() // resolving or installing: not a transfer
+			continue
+		}
+		if p, _ := rs.phase.Load().(string); p != "" {
+			rs.touch() // an extractor's build step moves no bytes
+			continue
+		}
+		if idle := rs.idle(); idle >= m.opts.JobStallTimeout {
+			buf := make([]byte, 1<<20)
+			buf = buf[:runtime.Stack(buf, true)]
+			m.log.Warn("download made no progress; restarting it from its last checkpoint",
+				"job", id, "idle", idle.Round(time.Second), "stacks", string(buf))
+			rs.cancel(errStalled)
+			return
+		}
+	}
 }

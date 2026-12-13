@@ -768,3 +768,44 @@ func TestExtractorPhaseListed(t *testing.T) {
 		t.Fatalf("phase %q after completion", views[0].Phase)
 	}
 }
+
+// TestJobStallRestarts: a transfer that stops receiving data without any
+// request timing out is restarted from its checkpoint instead of sitting
+// in the list forever with its last speed.
+func TestJobStallRestarts(t *testing.T) {
+	f := newFixture(t)
+	data := payload(1<<20, 30)
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n.Add(1) == 1 {
+			w.Header().Set("Content-Length", fmt.Sprint(len(data)))
+			w.WriteHeader(200)
+			w.Write(data[:300<<10])
+			w.(http.Flusher).Flush()
+			<-r.Context().Done() // hang until the client gives up
+			return
+		}
+		http.ServeContent(w, r, "f.zim", time.Unix(0, 0), bytes.NewReader(data))
+	}))
+	defer srv.Close()
+	f.opts = func(o *Options) {
+		o.StallTimeout = time.Hour // the request watchdog never fires
+		o.JobStallTimeout = 300 * time.Millisecond
+		o.Connections = 1
+	}
+	f.start()
+	job, err := f.mgr.Enqueue(context.Background(), resource("s", "1", data, srv.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := f.wait(job.ID, store.JobCompleted)
+	if j.Attempts == 0 {
+		t.Fatal("stall was not counted as a retry")
+	}
+	if !bytes.Equal(f.installedFile("test.s"), data) {
+		t.Fatal("content differs after the stall")
+	}
+	if n.Load() < 2 {
+		t.Fatalf("expected a second request, got %d", n.Load())
+	}
+}

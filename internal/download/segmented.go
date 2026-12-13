@@ -188,7 +188,7 @@ func (m *Manager) fetchSegmented(ctx context.Context, j *store.Job, rs *runState
 		}
 		hs.Write(data)
 		written += int64(len(data))
-		rs.bytesDone.Store(baseDone + written + buffered)
+		rs.setDone(baseDone + written + buffered)
 		t.sample(rs, &lastSample, &lastSampleBytes)
 		if written-lastCheckpointBytes >= m.opts.CheckpointBytes ||
 			(time.Since(lastCheckpoint) >= m.opts.CheckpointInterval && written > lastCheckpointBytes) {
@@ -226,6 +226,9 @@ func (t *segTransfer) sample(rs *runState, last *time.Time, lastBytes *int64) {
 		return
 	}
 	got := t.received.Load()
+	if got != *lastBytes {
+		rs.touch() // pieces are arriving even if the next one to write is not
+	}
 	inst := float64(got-*lastBytes) / now.Sub(*last).Seconds()
 	prev := float64(rs.speed.Load())
 	if prev == 0 {

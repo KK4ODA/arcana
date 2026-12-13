@@ -67,7 +67,7 @@ func (m *Manager) run(ctx context.Context, j *store.Job, rs *runState) {
 	for _, f := range j.Done {
 		doneBytes += f.Size
 	}
-	rs.bytesDone.Store(doneBytes + j.Offset)
+	rs.setDone(doneBytes + j.Offset)
 
 	err := m.execute(ctx, j, rs, persist)
 	if err == nil {
@@ -81,6 +81,15 @@ func (m *Manager) run(ctx context.Context, j *store.Job, rs *runState) {
 		j.Error = ""
 		persist()
 		log.Info("paused", "offset", j.Offset)
+		return
+	case errors.Is(cause, errStalled):
+		// Not a failure of the data: everything up to the last checkpoint
+		// is kept and the job retries like after a network error.
+		j.Attempts++
+		m.scheduleRetry(j)
+		j.Error = fmt.Sprintf("No data for %s; retrying", m.opts.JobStallTimeout.Round(time.Second))
+		persist()
+		log.Warn("stalled; will retry", "next", j.NextAttempt)
 		return
 	case errors.Is(cause, errCancelled):
 		j.State = store.JobCancelled
@@ -218,6 +227,9 @@ func (m *Manager) execute(ctx context.Context, j *store.Job, rs *runState, persi
 	}
 	j.State = store.JobRunning
 	persist()
+	rs.touch()
+	rs.transferring.Store(true)
+	defer rs.transferring.Store(false)
 
 	ex, method := m.extractor(j.Resource)
 	if method != "" && ex == nil {
@@ -248,6 +260,7 @@ func (m *Manager) execute(ctx context.Context, j *store.Job, rs *runState, persi
 		j.MirrorIndex = 0
 		persist()
 	}
+	rs.transferring.Store(false)
 	j.State = store.JobInstalling
 	persist()
 	return m.install(ctx, j, persist)
@@ -472,7 +485,7 @@ func (m *Manager) transferFile(ctx context.Context, j *store.Job, rs *runState, 
 	for _, d := range j.Done {
 		baseDone += d.Size
 	}
-	rs.bytesDone.Store(baseDone + offset)
+	rs.setDone(baseDone + offset)
 
 	complete := f.Size > 0 && offset == f.Size
 	if !complete && m.useSegments(j, f) {
@@ -713,7 +726,7 @@ func (m *Manager) fetch(ctx context.Context, j *store.Job, rs *runState, f catal
 			}
 			hs.Write(buf[:n])
 			written += int64(n)
-			rs.bytesDone.Store(baseDone + written)
+			rs.setDone(baseDone + written)
 
 			if now := time.Now(); now.Sub(lastSample) >= time.Second {
 				inst := float64(written-lastSampleBytes) / now.Sub(lastSample).Seconds()

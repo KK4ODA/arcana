@@ -83,7 +83,7 @@ func (m *Manager) extractFile(ctx context.Context, j *store.Job, rs *runState, e
 			}
 			last = done
 			j.Offset = done
-			rs.bytesDone.Store(done)
+			rs.setDone(done)
 			if now := time.Now(); now.Sub(lastSample) >= time.Second {
 				inst := float64(done-lastSampleDone) / now.Sub(lastSample).Seconds()
 				prev := float64(rs.speed.Load())
