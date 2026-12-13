@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -298,4 +299,60 @@ func TestInstallFromServer(t *testing.T) {
 		t.Fatalf("version change: %v", err)
 	}
 	_ = catalog.UpdateReplace
+}
+
+// TestInstallRefinesEstimatedTotal: openFDA's size_mb understates the
+// download; the reported total must end at the real size so progress never
+// reads more than the whole.
+func TestInstallRefinesEstimatedTotal(t *testing.T) {
+	dir := t.TempDir()
+	z := filepath.Join(dir, "src.zip")
+	writeZip(t, z, sampleRecords())
+	zdata, _ := os.ReadFile(z)
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(w, r, "p.zip", fixedTime, bytes.NewReader(zdata))
+	}))
+	defer srv.Close()
+	// Each part is stated at 80% of its real size.
+	est := fmt.Sprintf("%.6f", float64(len(zdata))*0.8/1_000_000)
+	ix := Index{Export: "2026-11-20", Total: 7, Partitions: []Partition{
+		{File: srv.URL + "/p1.zip", SizeMB: est}, {File: srv.URL + "/p2.zip", SizeMB: est}}}
+	res := ResourceFor(ix, srv.URL+"/download.json")
+	allowTestHost = srv.Listener.Addr().String()
+	defer func() { allowTestHost = "" }()
+	// Install reads the index from the resource's index address.
+	idx := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"results":{"drug":{"label":{"export_date":"2026-11-20","total_records":7,"partitions":[{"file":"%s/p1.zip","size_mb":"%s","records":4},{"file":"%s/p2.zip","size_mb":"%s","records":3}]}}}}`,
+			srv.URL, est, srv.URL, est)
+	}))
+	defer idx.Close()
+	res.ProviderRef["index"] = idx.URL + "/download.json"
+	out := filepath.Join(dir, "lib", "drug-labels.db")
+	os.MkdirAll(filepath.Dir(out), 0o755)
+	var planned []int64
+	var maxDone int64
+	var phases []string
+	req := InstallRequest{Resource: res, Out: out, Client: srv.Client(),
+		Planned:  func(n int64) error { planned = append(planned, n); return nil },
+		Progress: func(n int64) { maxDone = max(maxDone, n) },
+		Phase:    func(s string) { phases = append(phases, s) }}
+	if _, _, err := Install(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	want := int64(2 * len(zdata))
+	if last := planned[len(planned)-1]; last != want {
+		t.Fatalf("final total %d, want the real download size %d (planned %v)", last, want, planned)
+	}
+	if maxDone != want {
+		t.Fatalf("progress reached %d, want %d", maxDone, want)
+	}
+	// The build after the download reports what it is doing, then clears.
+	if len(phases) < 3 || phases[0] != "Building the reference" || phases[len(phases)-1] != "" ||
+		!slices.Contains(phases, "Optimizing the reference") {
+		t.Fatalf("phases %q", phases)
+	}
+	// After the first part the estimate for the second is corrected too.
+	if planned[2] != want {
+		t.Fatalf("total after the first part %d, want %d (planned %v)", planned[2], want, planned)
+	}
 }

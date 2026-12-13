@@ -45,7 +45,7 @@ export async function downloadsView(main) {
         return h('tr', null,
           h('td', { class: 'title-cell' }, h('b', null, j.title), h('span', { class: 'sub' },
             `${j.version}${j.replaces ? ` (replaces ${j.replaces})` : ''}`, j.mirror ? ` · from ${j.mirror}` : '')),
-          h('td', null, h('span', { class: `state ${j.state}` }, STATE_TEXT[j.state] || j.state),
+          h('td', null, h('span', { class: `state ${j.state}` }, j.phase || STATE_TEXT[j.state] || j.state),
             j.state === 'waiting' && j.nextAttempt ? h('div', { class: 'small muted' }, `next try ${new Date(j.nextAttempt).toLocaleTimeString()}`) : null,
             j.error ? h('div', { class: 'small', style: 'color:var(--err);max-width:420px' }, j.error) : null),
           h('td', null, h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100 },

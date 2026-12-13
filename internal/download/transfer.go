@@ -223,6 +223,11 @@ func (m *Manager) execute(ctx context.Context, j *store.Job, rs *runState, persi
 		}
 		j.Done = append(j.Done, done)
 		j.FileIndex++
+		// transferFile leaves the job in JobVerifying; the next file of a
+		// multi-file resource is a download again. Without this the job
+		// read "Verifying" with no speed and no Pause button from the end
+		// of its first file until the last one was in.
+		j.State = store.JobRunning
 		j.Offset = 0
 		j.HashState = nil
 		j.Validator = ""

@@ -616,3 +616,90 @@ func TestExtractorResumesAndRestarts(t *testing.T) {
 		t.Fatalf("error %q", j.Error)
 	}
 }
+
+// TestMultiFileStateBetweenFiles: after the first file of a multi-file
+// resource is verified, the job must read "downloading" again while the
+// next file transfers, not "verifying" until the end.
+func TestMultiFileStateBetweenFiles(t *testing.T) {
+	f := newFixture(t)
+	small := payload(16<<10, 20)
+	big := payload(2<<20, 21)
+	srvSmall := newRangeServer(t, small)
+	srvBig := newRangeServer(t, big)
+	f.start()
+	res := resource("m", "1", small, srvSmall.URL)
+	res.Files = append(res.Files, catalog.File{Name: "m_2.mp3", Size: int64(len(big)),
+		Hashes: map[string]string{"sha256": sum(big)}, Mirrors: []catalog.Mirror{{URL: srvBig.URL}}})
+	f.mgr.applyBandwidth(256 << 10)
+	job, err := f.mgr.Enqueue(context.Background(), res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		j, err := f.st.GetJob(context.Background(), job.ID)
+		if err == nil && j.FileIndex == 1 && j.State == store.JobRunning {
+			break
+		}
+		if err == nil && j.FileIndex == 1 && j.State == store.JobVerifying {
+			t.Fatal("job reads verifying while downloading the second file")
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("job never reached the second file; state %s", j.State)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	views, err := f.mgr.List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if views[0].State != store.JobRunning {
+		t.Fatalf("listed state %q, want downloading", views[0].State)
+	}
+	f.mgr.applyBandwidth(0)
+	f.wait(job.ID, store.JobCompleted)
+}
+
+// TestExtractorPhaseListed: a build step after the download shows as the
+// job's phase, with no speed, and the phase clears when the job ends.
+func TestExtractorPhaseListed(t *testing.T) {
+	f := newFixture(t)
+	data := payload(64<<10, 8)
+	inBuild, release := make(chan struct{}), make(chan struct{})
+	f.extractors = map[string]Extractor{"fake": func(ctx context.Context, req ExtractRequest) (int64, string, error) {
+		if err := req.Planned(int64(len(data))); err != nil {
+			return 0, "", err
+		}
+		req.Progress(int64(len(data)))
+		req.Phase("Building the reference")
+		close(inBuild)
+		<-release
+		req.Phase("")
+		os.WriteFile(req.Out, data, 0o644)
+		return int64(len(data)), sum(data), nil
+	}}
+	f.start()
+	res := catalog.Resource{
+		ID: "test.build", Provider: "test", Title: "Build", Version: "1", Format: "pmtiles", Languages: []string{"en"},
+		Files:        []catalog.File{{Name: "b.db", Mirrors: []catalog.Mirror{{URL: "https://example.invalid/b"}}}},
+		DownloadSize: 1000, SizeEstimated: true, ProviderRef: map[string]string{"method": "fake"},
+	}
+	job, err := f.mgr.Enqueue(context.Background(), res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-inBuild
+	views, err := f.mgr.List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := views[0]; v.Phase != "Building the reference" || v.Speed != 0 || v.BytesDone > v.BytesTotal {
+		t.Fatalf("during build: phase %q speed %d %d of %d", v.Phase, v.Speed, v.BytesDone, v.BytesTotal)
+	}
+	close(release)
+	f.wait(job.ID, store.JobCompleted)
+	views, _ = f.mgr.List(context.Background())
+	if views[0].Phase != "" {
+		t.Fatalf("phase %q after completion", views[0].Phase)
+	}
+}

@@ -108,6 +108,7 @@ type runState struct {
 	bytesDone atomic.Int64 // bytes of the whole job written so far
 	speed     atomic.Int64 // bytes per second (smoothed)
 	mirror    atomic.Value // string
+	phase     atomic.Value // string: work that moves no bytes, see ExtractRequest.Phase
 }
 
 var (
@@ -533,6 +534,7 @@ type View struct {
 	Attempts    int        `json:"attempts"`
 	NextAttempt *time.Time `json:"nextAttempt,omitempty"`
 	Mirror      string     `json:"mirror,omitempty"`
+	Phase       string     `json:"phase,omitempty"`
 	Unverified  bool       `json:"unverified"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
@@ -565,10 +567,16 @@ func (m *Manager) List(ctx context.Context) ([]View, error) {
 			v.BytesDone = rs.bytesDone.Load()
 			v.Speed = rs.speed.Load()
 			v.Mirror, _ = rs.mirror.Load().(string)
+			v.Phase, _ = rs.phase.Load().(string)
 		}
 		m.mu.Unlock()
 		if j.State == store.JobCompleted {
 			v.BytesDone = v.BytesTotal
+		}
+		if v.BytesDone > v.BytesTotal {
+			// A total stated by the source can fall short; never show
+			// more than the whole.
+			v.BytesTotal = v.BytesDone
 		}
 		if v.Speed > 0 && v.BytesTotal > v.BytesDone {
 			v.ETASeconds = (v.BytesTotal - v.BytesDone) / v.Speed

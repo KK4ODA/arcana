@@ -59,6 +59,25 @@ type BuildStats struct {
 // Each zip entry must be a JSON document with a "results" array. Zip
 // entries are checked against their CRC-32 as they are read.
 func Build(ctx context.Context, zips []string, out string, meta map[string]string) (BuildStats, error) {
+	return BuildWithProgress(ctx, zips, out, meta, nil)
+}
+
+// BuildStage names a step of the build for progress reports.
+type BuildStage string
+
+const (
+	StageReading    BuildStage = "reading"    // records read so far
+	StageOptimizing BuildStage = "optimizing" // search indexes and VACUUM
+)
+
+// BuildWithProgress is Build with a callback, called about every 1,000
+// records while reading and once when the final optimisation starts, which
+// on the full openFDA export takes minutes with no other sign of life.
+func BuildWithProgress(ctx context.Context, zips []string, out string, meta map[string]string,
+	progress func(stage BuildStage, records int)) (BuildStats, error) {
+	if progress == nil {
+		progress = func(BuildStage, int) {}
+	}
 	var st BuildStats
 	tmp := out + ".building"
 	for _, p := range []string{tmp, tmp + "-journal", tmp + "-wal", tmp + "-shm"} {
@@ -133,6 +152,9 @@ func Build(ctx context.Context, zips []string, out string, meta map[string]strin
 	for _, zp := range zips {
 		if err := eachRecord(ctx, zp, func(raw []byte) error {
 			st.Records++
+			if st.Records%1000 == 0 {
+				progress(StageReading, st.Records)
+			}
 			l, ok := ParseRecord(raw)
 			if !ok {
 				st.Skipped++
@@ -149,6 +171,7 @@ func Build(ctx context.Context, zips []string, out string, meta map[string]strin
 	if st.Labels == 0 {
 		return st, errors.New("the source contained no usable drug labels")
 	}
+	progress(StageOptimizing, st.Records)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO names(names) VALUES('rebuild')`); err != nil {
 		return st, err
 	}

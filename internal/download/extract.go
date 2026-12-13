@@ -24,6 +24,11 @@ type ExtractRequest struct {
 	Planned func(size int64) error
 	// Progress reports output bytes written so far.
 	Progress func(done int64)
+	// Phase describes work that moves no bytes, such as building a
+	// database from what was downloaded; "" ends it. Shown in place of
+	// the job's state so a long build does not look like a stalled
+	// download.
+	Phase func(text string)
 }
 
 // Extractor installs a resource by a method other than downloading its
@@ -94,6 +99,13 @@ func (m *Manager) extractFile(ctx context.Context, j *store.Job, rs *runState, e
 			}
 		},
 	}
+	req.Phase = func(text string) {
+		rs.phase.Store(text)
+		if text != "" {
+			rs.speed.Store(0)
+		}
+	}
+	defer rs.phase.Store("")
 	size, sum, err := ex(ctx, req)
 	if err != nil {
 		var je *jobError
