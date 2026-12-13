@@ -3,6 +3,20 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
+## 0.15.1 — 2026-12-13
+
+A fix for the FDA drug label reference. Arcana 0.6.0 and later offer this
+version by themselves within a day of being online: choose *Update now* in
+the banner at the top of the page, or *Settings → Application updates →
+Check now* to look straight away.
+
+- **FDA drug labels download no longer loops** on "openFDA published a
+  newer export". openFDA keeps only its newest export, so a download queued
+  from an older catalog (or one that was running when openFDA published)
+  could never finish: it restarted and waited forever. The download now
+  builds the export openFDA serves at the time, and this also works when the
+  openFDA catalog has since been turned off.
+
 ## 0.15.0 — 2026-12-12
 
 Amateur radio material from the Internet Archive: DLARC packs, search of

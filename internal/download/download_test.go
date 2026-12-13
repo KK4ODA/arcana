@@ -616,3 +616,68 @@ func TestExtractorResumesAndRestarts(t *testing.T) {
 		t.Fatalf("error %q", j.Error)
 	}
 }
+
+type newestResolver struct {
+	version    string
+	latestOnly bool
+}
+
+func (r newestResolver) Resolve(_ context.Context, _ catalog.Fetcher, res catalog.Resource) (catalog.Resource, error) {
+	res.Version = r.version
+	return res, nil
+}
+
+type latestOnlyResolver struct{ newestResolver }
+
+func (r latestOnlyResolver) LatestOnly() bool { return true }
+
+// A source that keeps only its newest version (openFDA) moves on while a
+// download is queued: the job must follow it instead of restarting forever.
+func TestLatestOnlySourceAdoptsNewerVersion(t *testing.T) {
+	f := newFixture(t)
+	data := payload(64<<10, 3)
+	f.extractors = map[string]Extractor{"fake": func(ctx context.Context, req ExtractRequest) (int64, string, error) {
+		if req.Resource.Version != "2026-12-11" {
+			return 0, "", fmt.Errorf("%w: catalog has %s", ErrRestart, req.Resource.Version)
+		}
+		if err := os.WriteFile(req.Out, data, 0o644); err != nil {
+			return 0, "", err
+		}
+		req.Progress(int64(len(data)))
+		return int64(len(data)), sum(data), nil
+	}}
+	f.opts = func(o *Options) {
+		o.Resolvers = map[string]catalog.Resolver{
+			"latest": latestOnlyResolver{newestResolver{version: "2026-12-11"}},
+			"pinned": newestResolver{version: "2026-12-11"},
+		}
+	}
+	f.start()
+	res := catalog.Resource{
+		ID: "latest.labels", Provider: "latest", Title: "Labels", Version: "2026-11-20", Format: "druglabels", Languages: []string{"en"},
+		Files:        []catalog.File{{Name: "labels.db", Mirrors: []catalog.Mirror{{URL: "https://example.invalid/download.json"}}}},
+		DownloadSize: 99_999, SizeEstimated: true, ProviderRef: map[string]string{"method": "fake"},
+	}
+	job, err := f.mgr.Enqueue(context.Background(), res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.wait(job.ID, store.JobCompleted)
+	in, err := f.st.GetInstalled(context.Background(), "latest.labels")
+	if err != nil || in.Version != "2026-12-11" || in.Resource.Version != "2026-12-11" {
+		t.Fatalf("installed %+v %v", in.Version, err)
+	}
+	if got := f.installedFile("latest.labels"); !bytes.Equal(got, data) {
+		t.Fatal("installed data differs")
+	}
+
+	// Any other resolver must still return the queued version.
+	res.ID, res.Provider = "pinned.labels", "pinned"
+	job, err = f.mgr.Enqueue(context.Background(), res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := f.wait(job.ID, store.JobFailed); !strings.Contains(j.Error, "queued version") {
+		t.Fatalf("error %q", j.Error)
+	}
+}
