@@ -54,9 +54,10 @@ not yet code-signed (see [Status](#status)).
   - An update never removes the working version until the new one is
     verified.
 - **Offline reading and search.** Archives open through Kiwix's reader,
-  and PDFs and EPUBs in Arcana's own viewer. Search covers every installed
-  archive and your own documents: matching titles first, then each
-  source's best matches with its own count. The reader searches the open
+  and PDFs and EPUBs in Arcana's own viewer. Recordings play in an audio
+  player that remembers where you stopped, and pictures open in a gallery.
+  Search covers every installed archive and your own documents: matching
+  titles first, then each source's best matches with its own count. The reader searches the open
   archive (titles complete as you type), and documents have a find bar.
   Provenance and warnings are shown above every page.
 - **Ask questions of your library** (optional, off until you turn it on).
