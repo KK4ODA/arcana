@@ -22,6 +22,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptrace"
+	"net/url"
 	"os"
 	"sort"
 	"strings"
@@ -68,12 +69,19 @@ type segAttempt struct {
 	mirror *segMirror
 	cancel context.CancelFunc
 	begin  time.Time
+	url    string       // what this attempt requested: mirror.direct or mirror.url
 	got    atomic.Int64 // bytes received so far
 	ready  atomic.Int64 // when the connection was ready (UnixNano), 0 before
 }
 
 type segMirror struct {
-	url     string
+	url string
+	// direct is where url redirected to on the last piece that arrived.
+	// Later pieces are requested there, so a mirror that answers every
+	// request with a redirect (archive.org sends each one from its front
+	// end to the data server holding the item) costs one round trip per
+	// piece instead of two. Cleared when a request to it fails.
+	direct  string
 	host    string
 	active  int
 	rate    float64 // bytes per second per connection; 0 until measured
@@ -334,7 +342,10 @@ func (t *segTransfer) worker(ctx context.Context) {
 			continue
 		}
 		actx, cancel := context.WithCancel(ctx)
-		att := &segAttempt{mirror: mi, cancel: cancel, begin: time.Now()}
+		att := &segAttempt{mirror: mi, cancel: cancel, begin: time.Now(), url: mi.url}
+		if mi.direct != "" {
+			att.url = mi.direct
+		}
 		seg.attempts = append(seg.attempts, att)
 		if seg.state == segPending {
 			seg.state = segActive
@@ -342,7 +353,7 @@ func (t *segTransfer) worker(ctx context.Context) {
 		mi.active++
 		t.mu.Unlock()
 
-		data, err := t.fetchSegment(actx, seg, att)
+		data, final, err := t.fetchSegment(actx, seg, att)
 		cancel()
 
 		t.mu.Lock()
@@ -355,6 +366,9 @@ func (t *segTransfer) worker(ctx context.Context) {
 		}
 		switch {
 		case err == nil && seg.state != segDone:
+			if final != "" {
+				mi.direct = final
+			}
 			seg.data, seg.state = data, segDone
 			for _, a := range seg.attempts {
 				a.cancel() // a slower copy of the same piece
@@ -383,6 +397,11 @@ func (t *segTransfer) worker(ctx context.Context) {
 		default:
 			if len(seg.attempts) == 0 {
 				seg.state = segPending
+			}
+			if att.url != mi.url && mi.direct == att.url {
+				// The data server may have moved or gone: go back to the
+				// published address, which redirects to a current one.
+				mi.direct = ""
 			}
 			t.mirrorFailedLocked(mi, err)
 		}
@@ -514,14 +533,14 @@ func (t *segTransfer) waitLocked(now time.Time) time.Duration {
 }
 
 // fetchSegment requests one piece from one mirror.
-func (t *segTransfer) fetchSegment(ctx context.Context, seg *segment, att *segAttempt) ([]byte, error) {
+func (t *segTransfer) fetchSegment(ctx context.Context, seg *segment, att *segAttempt) ([]byte, string, error) {
 	m := t.m
 	mi := att.mirror
 	reqCtx, cancelReq := context.WithCancel(ctx)
 	defer cancelReq()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, mi.url, nil)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, att.url, nil)
 	if err != nil {
-		return nil, fail(kindFatal, "bad URL: %v", err)
+		return nil, "", fail(kindFatal, "bad URL: %v", err)
 	}
 	req.Header.Set("User-Agent", catalog.UserAgent())
 	if m.opts.RequestHook != nil {
@@ -536,29 +555,29 @@ func (t *segTransfer) fetchSegment(ctx context.Context, seg *segment, att *segAt
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 	resp, err := m.segClient.Do(req)
 	if err != nil {
-		return nil, classifyNetErr(err, "connect to "+mi.host)
+		return nil, "", classifyNetErr(err, "connect to "+mi.host)
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusPartialContent:
 		start, total, ok := parseContentRange(resp.Header.Get("Content-Range"))
 		if !ok || start != seg.start {
-			return nil, fail(kindServer, "%s returned an unexpected range (%q)", mi.host, resp.Header.Get("Content-Range"))
+			return nil, "", fail(kindServer, "%s returned an unexpected range (%q)", mi.host, resp.Header.Get("Content-Range"))
 		}
 		if total >= 0 && total != t.f.Size {
-			return nil, fail(kindFatal, "%s has a %d-byte file, catalog states %d", mi.host, total, t.f.Size)
+			return nil, "", fail(kindFatal, "%s has a %d-byte file, catalog states %d", mi.host, total, t.f.Size)
 		}
 	case http.StatusOK:
-		return nil, errNoRanges
+		return nil, "", errNoRanges
 	case http.StatusNotFound, http.StatusGone, http.StatusForbidden, http.StatusUnauthorized:
-		return nil, fail(kindFatal, "%s: %s", mi.host, resp.Status)
+		return nil, "", fail(kindFatal, "%s: %s", mi.host, resp.Status)
 	case http.StatusTooManyRequests:
-		return nil, fail(kindServer, "%s is rate limiting downloads", mi.host)
+		return nil, "", fail(kindServer, "%s is rate limiting downloads", mi.host)
 	default:
 		if resp.StatusCode >= 500 {
-			return nil, fail(kindServer, "%s: %s", mi.host, resp.Status)
+			return nil, "", fail(kindServer, "%s: %s", mi.host, resp.Status)
 		}
-		return nil, fail(kindFatal, "%s: unexpected %s", mi.host, resp.Status)
+		return nil, "", fail(kindFatal, "%s: unexpected %s", mi.host, resp.Status)
 	}
 
 	stall := time.AfterFunc(m.opts.StallTimeout, cancelReq)
@@ -570,7 +589,7 @@ func (t *segTransfer) fetchSegment(ctx context.Context, seg *segment, att *segAt
 		if k > 0 {
 			stall.Reset(m.opts.StallTimeout)
 			if err := m.throttle(ctx, k); err != nil {
-				return nil, err
+				return nil, "", err
 			}
 			n += k
 			att.got.Store(int64(n))
@@ -581,22 +600,22 @@ func (t *segTransfer) fetchSegment(ctx context.Context, seg *segment, att *segAt
 		}
 		if rerr != nil {
 			if ctx.Err() != nil {
-				return nil, ctx.Err()
+				return nil, "", ctx.Err()
 			}
 			if reqCtx.Err() != nil {
-				return nil, fail(kindNetwork, "no data received from %s for %s", mi.host, m.opts.StallTimeout)
+				return nil, "", fail(kindNetwork, "no data received from %s for %s", mi.host, m.opts.StallTimeout)
 			}
-			return nil, classifyNetErr(rerr, "download from "+mi.host+" interrupted")
+			return nil, "", classifyNetErr(rerr, "download from "+mi.host+" interrupted")
 		}
 	}
 	if n != len(buf) {
-		return nil, fail(kindNetwork, "%s sent %d of %d bytes", mi.host, n, len(buf))
+		return nil, "", fail(kindNetwork, "%s sent %d of %d bytes", mi.host, n, len(buf))
 	}
 	// A server that sends more than the range asked for is not trusted.
 	if extra, _ := resp.Body.Read(make([]byte, 1)); extra > 0 {
-		return nil, fail(kindServer, "%s sent more data than requested", mi.host)
+		return nil, "", fail(kindServer, "%s sent more data than requested", mi.host)
 	}
-	return buf, nil
+	return buf, directURL(att.url, resp), nil
 }
 
 // segmentClient returns a client for piece requests that opens separate
@@ -630,4 +649,23 @@ func segmentClient(c *http.Client) *http.Client {
 		cc.Transport = &registryAuth{base: tr}
 	}
 	return &cc
+}
+
+// directURL is the address a request ended up at after redirects, when
+// it is worth requesting directly next time: a different address from
+// the one asked for, and no step down from HTTPS. "" otherwise.
+func directURL(asked string, resp *http.Response) string {
+	if resp.Request == nil || resp.Request.URL == nil {
+		return ""
+	}
+	final := resp.Request.URL
+	a, err := url.Parse(asked)
+	if err != nil || final.String() == asked {
+		return ""
+	}
+	// Never trade HTTPS for plain HTTP.
+	if final.Scheme != "https" && (a.Scheme == "https" || final.Scheme != a.Scheme) {
+		return ""
+	}
+	return final.String()
 }

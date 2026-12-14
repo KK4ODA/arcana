@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -311,6 +312,55 @@ func TestSegmentClientUsesHTTP1(t *testing.T) {
 		resp.Body.Close()
 		if resp.ProtoMajor != 1 {
 			t.Fatalf("piece request used %s", resp.Proto)
+		}
+	}
+}
+
+// TestSegmentedFollowsRedirectOnce: a mirror that redirects every request
+// (archive.org's front end does) is asked only until the first piece
+// arrives; later pieces go straight to where it pointed.
+func TestSegmentedFollowsRedirectOnce(t *testing.T) {
+	f := segFixture(t)
+	data := payload(2<<20, 12)
+	dataSrv := newSegServer(t, data, nil)
+	var front atomic.Int32
+	frontSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		front.Add(1)
+		http.Redirect(w, r, dataSrv.URL+"/items/f.zim", http.StatusFound)
+	}))
+	defer frontSrv.Close()
+	f.start()
+	job, err := f.mgr.Enqueue(context.Background(), resource("redir", "1", data, frontSrv.URL+"/download/f.zim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.wait(job.ID, store.JobCompleted)
+	if !bytes.Equal(f.installedFile("test.redir"), data) {
+		t.Fatal("assembled content differs")
+	}
+	// 32 pieces over 2 connections: only the requests started before the
+	// first piece arrived go through the front end.
+	if n := front.Load(); n > 4 {
+		t.Fatalf("front end asked %d times for 32 pieces", n)
+	}
+	if n := dataSrv.closedRanges(); n < 32 {
+		t.Fatalf("data server served %d pieces", n)
+	}
+}
+
+func TestDirectURL(t *testing.T) {
+	mk := func(final string) *http.Response {
+		u, _ := url.Parse(final)
+		return &http.Response{Request: &http.Request{URL: u}}
+	}
+	for _, c := range []struct{ asked, final, want string }{
+		{"https://archive.org/download/x/a.mp3", "https://ia800.us.archive.org/1/items/x/a.mp3", "https://ia800.us.archive.org/1/items/x/a.mp3"},
+		{"https://archive.org/download/x/a.mp3", "https://archive.org/download/x/a.mp3", ""},
+		{"https://archive.org/download/x/a.mp3", "http://ia800.us.archive.org/1/items/x/a.mp3", ""},
+		{"http://127.0.0.1:1/a", "http://127.0.0.1:2/b", "http://127.0.0.1:2/b"},
+	} {
+		if got := directURL(c.asked, mk(c.final)); got != c.want {
+			t.Errorf("%s -> %s: got %q want %q", c.asked, c.final, got, c.want)
 		}
 	}
 }
