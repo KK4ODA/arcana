@@ -437,6 +437,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 		resp["readOnly"] = a.Lib.ReadOnly
 		resp["readOnlyReason"] = a.Lib.ReadOnlyReason
 		resp["libraryLabel"] = a.Lib.Identity.Label
+		resp["libraryId"] = a.Lib.Identity.LibraryID
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
