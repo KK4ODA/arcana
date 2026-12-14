@@ -31,7 +31,7 @@ func (a *App) DrugProvider() *drugs.Provider {
 func (a *App) drugExtractor(ctx context.Context, req download.ExtractRequest) (int64, string, error) {
 	size, sum, err := drugs.Install(ctx, drugs.InstallRequest{
 		Resource: req.Resource, Out: req.Out, Client: req.Client, UserAgent: catalog.UserAgent(),
-		Planned: req.Planned, Progress: req.Progress, Log: a.Log,
+		Planned: req.Planned, Progress: req.Progress, Phase: req.Phase, Log: a.Log,
 	})
 	if errors.Is(err, drugs.ErrSourceChanged) {
 		err = fmt.Errorf("%w: %v", download.ErrRestart, err)

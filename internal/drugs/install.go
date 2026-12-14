@@ -110,7 +110,10 @@ type InstallRequest struct {
 	UserAgent string
 	Planned   func(int64) error
 	Progress  func(int64)
-	Log       *slog.Logger
+	// Phase, when set, describes work after the download that moves no
+	// bytes (building the database); "" when there is none.
+	Phase func(string)
+	Log   *slog.Logger
 }
 
 type partState struct {
@@ -176,6 +179,25 @@ func Install(ctx context.Context, req InstallRequest) (int64, string, error) {
 			return 0, "", err
 		}
 	}
+	// openFDA states each partition's size only roughly (size_mb), and
+	// the sum can fall short of what is actually downloaded, so progress
+	// read "1.9 GB of 1.8 GB". As parts finish, report a total made of
+	// their real sizes plus the remaining estimates scaled by how far off
+	// the finished ones were.
+	var estDone, realDone int64
+	reported := total
+	refine := func(i int, n int64) {
+		estDone += ix.Partitions[i].Bytes()
+		realDone += n
+		next := realDone
+		if estDone > 0 {
+			next += int64(float64(total-estDone) * float64(realDone) / float64(estDone))
+		}
+		if next != reported && req.Planned != nil {
+			reported = next
+			_ = req.Planned(next)
+		}
+	}
 	var zips []string
 	var done int64
 	for i, p := range ix.Partitions {
@@ -185,6 +207,7 @@ func Install(ctx context.Context, req InstallRequest) (int64, string, error) {
 		if ps.Done {
 			if fi, err := os.Stat(path); err == nil && fi.Size() == ps.Size {
 				done += ps.Size
+				refine(i, ps.Size)
 				report(req, done)
 				continue
 			}
@@ -198,6 +221,7 @@ func Install(ctx context.Context, req InstallRequest) (int64, string, error) {
 		st.Parts[p.File] = ps
 		save()
 		done += n
+		refine(i, n)
 	}
 
 	select {
@@ -207,9 +231,22 @@ func Install(ctx context.Context, req InstallRequest) (int64, string, error) {
 		return 0, "", ctx.Err()
 	}
 	start := time.Now()
-	stats, err := Build(ctx, zips, req.Out, map[string]string{
+	phase := func(string) {}
+	if req.Phase != nil {
+		phase = req.Phase
+	}
+	phase("Building the reference")
+	defer phase("")
+	stats, err := BuildWithProgress(ctx, zips, req.Out, map[string]string{
 		"export": ix.Export, "source": indexURL, "records": strconv.Itoa(ix.Total),
 		"license": "CC0-1.0", "publisher": "U.S. Food and Drug Administration (openFDA)",
+	}, func(stage BuildStage, records int) {
+		switch {
+		case stage == StageOptimizing:
+			phase("Optimizing the reference")
+		case ix.Total > 0:
+			phase(fmt.Sprintf("Building the reference (%d%%)", min(99, records*100/ix.Total)))
+		}
 	})
 	var pe *PartError
 	if errors.As(err, &pe) {
@@ -229,6 +266,7 @@ func Install(ctx context.Context, req InstallRequest) (int64, string, error) {
 	}
 	log.Info("built drug label reference", "export", ix.Export, "labels", stats.Labels, "distinct", stats.Docs,
 		"skipped", stats.Skipped, "took", time.Since(start).Round(time.Second))
+	phase("Checking the reference")
 	f, err := os.Open(req.Out)
 	if err != nil {
 		return 0, "", err
