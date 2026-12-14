@@ -3,6 +3,31 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
+## 0.15.2 — 2026-12-14
+
+Fixes for large downloads, mostly Internet Archive packs. Arcana 0.6.0 and
+later offer this version by themselves within a day of being online: choose
+*Update now* in the banner at the top of the page, or *Settings →
+Application updates → Check now* to look straight away.
+
+- **A download that stops making progress restarts by itself.** A transfer
+  that receives nothing for several minutes, whatever it is waiting on, is
+  retried from its last checkpoint instead of sitting still until Arcana is
+  restarted. What it was waiting on is written to `logs/arcana.log`.
+- **Multi-file downloads no longer read "Verifying" while they download.**
+  After its first file, an Internet Archive pack showed "Verifying" with no
+  speed, time left or Pause button until the last file was in. A verifying
+  download can now also be paused.
+- **The speed drops to zero when no data arrives**, instead of showing the
+  last speed of a stalled download.
+- **Faster archive.org downloads.** Large files are fetched in pieces;
+  each piece no longer goes through archive.org's front end again, but
+  straight to the server that holds the item.
+- **FDA drug labels: progress while the reference is built.** After the
+  download, the Downloads page shows "Building the reference (N%)",
+  "Optimizing" and "Checking" instead of a silent "Downloading", and the
+  size no longer reads more than the total ("1.9 GB of 1.8 GB").
+
 ## 0.15.1 — 2026-12-13
 
 A fix for the FDA drug label reference. Arcana 0.6.0 and later offer this
