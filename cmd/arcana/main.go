@@ -228,6 +228,34 @@ func cmdServe(args []string) error {
 
 	var a *app.App
 	port, lan := c.port, c.lan
+	if root != "" && !c.readOnly && libraryInUse(root) {
+		// Started again while Arcana is already running (a second
+		// double-click, or a forgotten terminal window): open the running
+		// one rather than a read-only second copy.
+		start := port
+		if start == 0 {
+			if set, err := library.LoadSettings(library.Layout{Root: root}.Settings(), true); err == nil {
+				start = set.Get().Server.Port
+			}
+		}
+		if start == 0 {
+			start = 8470
+		}
+		if url := runningServer(ctx, root, start); url != "" {
+			fmt.Println()
+			fmt.Println("  Arcana is already running for this library.")
+			fmt.Printf("  Open:     %s\n", url)
+			fmt.Println()
+			log.Info("already running; opening it", "url", url)
+			if !c.noOpen {
+				if err := openBrowser(url); err != nil {
+					log.Info("could not open a browser; open the address manually", "url", url)
+				}
+			}
+			return nil
+		}
+		log.Warn("the library is in use by another Arcana process that is not serving it here; opening it read-only")
+	}
 	if root != "" {
 		a, err = openApp(root)
 		if err != nil {
