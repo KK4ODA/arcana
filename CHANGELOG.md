@@ -3,6 +3,21 @@
 All notable changes are recorded here. Versions follow semantic versioning;
 the library format version is tracked separately (docs/design/09-storage-and-data.md).
 
+## 0.15.3 — 2026-12-14
+
+Arcana 0.6.0 and later offer this version by themselves within a day of
+being online: choose *Update now* in the banner at the top of the page, or
+*Settings → Application updates → Check now* to look straight away.
+
+- **Starting Arcana again opens the one already running.** Starting it a
+  second time (a forgotten terminal window, a second double-click) opened
+  the library again read-only on other ports, and the browser showed that
+  copy: Discover's checkboxes and the download buttons were all disabled.
+  Arcana now finds the running server of the same library, opens the
+  browser on it and exits. When the library is held by something that is
+  not serving it, such as an `arcana` command-line job, it still opens
+  read-only.
+
 ## 0.15.2 — 2026-12-14
 
 Fixes for large downloads, mostly Internet Archive packs. Arcana 0.6.0 and
