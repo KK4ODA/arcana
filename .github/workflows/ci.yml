@@ -139,7 +139,7 @@ jobs:
         run: sudo apt-get install -y -q cabextract || (sudo apt-get update -q && sudo apt-get install -y -q cabextract)
       - name: Package release files (all platforms)
         run: scripts/package.sh "0.0.0-ci.${GITHUB_RUN_NUMBER}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: arcana-ci-build
           # The sources archive is published with releases; leave it out of
